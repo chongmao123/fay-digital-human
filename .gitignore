@@ -23,8 +23,7 @@ __pycache__/
 .ruff_cache/
 .pytest_cache/
 
-# 数字人运行包与媒体大文件（放网盘 / Git LFS，不进仓库）
-FayPack/
+# 大文件与媒体
 *.zip
 *.pak
 *.ucas
