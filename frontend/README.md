@@ -1,9 +1,6 @@
 # frontend — 前端
 
-负责网站与对话控制台。
-
-- `fe1`：介绍站/品牌站（新 UI、响应式、动效）
-- `fe2`：对话控制台（3D 播放器、文字/语音输入、流式字幕、断线重连）
+网站前端代码。
 
 建议技术栈：React 19 + Vite + TypeScript + antd 6 + TanStack Query。
 
