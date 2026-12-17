@@ -1,0 +1,47 @@
+import { defineConfig, loadEnv } from 'vite';
+import react from '@vitejs/plugin-react';
+import path from 'node:path';
+
+export default defineConfig(({ mode }) => {
+  // Note: Only non-VITE_ variables in .env are read here on the Node side;
+  // never place secrets in VITE_* variables since they are bundled into client assets.
+  const env = loadEnv(mode, process.cwd(), '');
+  const backendOrigin = env.BACKEND_PROXY_TARGET || 'http://127.0.0.1:8000';
+
+  return {
+    plugins: [react()],
+    resolve: {
+      alias: {
+        '@': path.resolve(__dirname, 'src'),
+      },
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+            'antd-vendor': ['antd', '@ant-design/icons'],
+            'three-vendor': ['three'],
+            'echarts-vendor': ['echarts'],
+          },
+        },
+      },
+    },
+    server: {
+      port: 5173,
+      host: true,
+      proxy: {
+        '/api': {
+          target: backendOrigin,
+          changeOrigin: true,
+          ws: true,
+        },
+        '/ws': {
+          target: backendOrigin.replace(/^http/, 'ws'),
+          ws: true,
+          changeOrigin: true,
+        },
+      },
+    },
+  };
+});
