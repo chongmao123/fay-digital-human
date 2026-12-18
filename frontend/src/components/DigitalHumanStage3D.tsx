@@ -210,7 +210,18 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
     const loadedModels: THREE.Object3D[] = [];
     let ueHeadBone: THREE.Object3D | null = null;
     const loader = new GLTFLoader();
-    const loadUeModel = (url: string) => {
+    const textureLoader = new THREE.TextureLoader();
+    // glb 因 UE 材质烘焙崩溃而丢失贴图，这里按材质名重新挂回 UE 烘焙贴图。
+    const attachTexture = (material: THREE.Material, textureUrl: string) => {
+      const standard = material as THREE.MeshStandardMaterial;
+      textureLoader.load(textureUrl, (texture) => {
+        texture.colorSpace = THREE.SRGBColorSpace;
+        standard.map = texture;
+        standard.color.set(0xffffff);
+        standard.needsUpdate = true;
+      });
+    };
+    const loadUeModel = (url: string, textureFor: (materialName: string) => string | null) => {
       loader.load(
         url,
         (gltf) => {
@@ -218,6 +229,13 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
             if (!ueHeadBone && child.name.toLowerCase() === 'head') {
               ueHeadBone = child;
             }
+            const mesh = child as THREE.Mesh;
+            if (!mesh.isMesh) return;
+            const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+            materials.forEach((material) => {
+              const textureUrl = textureFor(material?.name ?? '');
+              if (textureUrl) attachTexture(material, textureUrl);
+            });
           });
           characterRoot.add(gltf.scene);
           loadedModels.push(gltf.scene);
@@ -233,8 +251,12 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
         },
       );
     };
-    loadUeModel('/models/fay_body.glb');
-    loadUeModel('/models/fay_face.glb');
+    loadUeModel('/models/fay_body.glb', () => '/models/textures/body_bc.jpg');
+    loadUeModel('/models/fay_face.glb', (name) => {
+      if (name.includes('Skin')) return '/models/textures/head_bc.jpg';
+      if (name.includes('Teeth')) return '/models/textures/teeth_bc.jpg';
+      return null;
+    });
 
     // 交互轨道控制（简易零依赖拖拽旋转+滚轮缩放）
     let isDragging = false;
