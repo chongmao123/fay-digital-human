@@ -233,7 +233,12 @@ KIND_BY_ROUTE = {
     'avatars': 'avatar',
     'backgrounds': 'background',
     'voices': 'voice',
+    'knowledge-bases': 'knowledge_base',
+    'resources': 'resource',
+    'agents': 'agent',
+    'client-versions': 'client_version',
 }
+_REQUIRED_BY_KIND = {'client_version': ('version', 'packageName')}
 ID_PREFIX = {'digital_human': 'dh', 'avatar': 'av', 'background': 'bg', 'voice': 'vc',
              'knowledge_base': 'kb', 'doc_file': 'df', 'qa_pair': 'qa',
              'resource': 'res', 'agent': 'ag', 'client_version': 'ver'}
@@ -269,8 +274,12 @@ def create_item(route):
     if err:
         return err
     data = request.get_json(silent=True)
-    if not isinstance(data, dict) or not isinstance(data.get('name'), str) or not data['name'].strip():
-        return _error(400, 'name 不能为空')
+    if not isinstance(data, dict):
+        return _error(400, '请求格式错误')
+    for field in _REQUIRED_BY_KIND.get(kind, ('name',)):
+        value = data.get(field)
+        if not isinstance(value, str) or not value.strip():
+            return _error(400, f'{field} 不能为空')
     item = dict(data)
     item['id'] = ID_PREFIX[kind] + '-' + str(int(time.time() * 1000))
     item.setdefault('status', 'enabled')
@@ -317,4 +326,107 @@ def delete_item(route, item_id):
         return err
     if not _store().delete_item(kind, item_id):
         return _error(404, '资源不存在')
+    return jsonify({'result': 'successful'})
+
+
+# ---------- 知识库子资源 ----------
+def _kb_or_404(kb_id):
+    kb = _store().get_item('knowledge_base', kb_id)
+    if kb is None:
+        return None, _error(404, '知识库不存在')
+    return kb, None
+
+
+def _sync_kb_count(kb_id):
+    count = sum(1 for f in _store().list_items('doc_file') if f.get('kbId') == kb_id)
+    count += sum(1 for q in _store().list_items('qa_pair') if q.get('kbId') == kb_id)
+    _store().update_item('knowledge_base', kb_id, {'itemCount': count})
+
+
+@bp.get('/knowledge-bases/<kb_id>/files')
+@require_auth
+def list_doc_files(kb_id):
+    _kb, err = _kb_or_404(kb_id)
+    if err:
+        return err
+    return jsonify([f for f in _store().list_items('doc_file') if f.get('kbId') == kb_id])
+
+
+@bp.post('/knowledge-bases/<kb_id>/files')
+@require_auth
+def add_doc_file(kb_id):
+    _kb, err = _kb_or_404(kb_id)
+    if err:
+        return err
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get('fileName'), str) or not data['fileName'].strip():
+        return _error(400, 'fileName 不能为空')
+    item = dict(data)
+    item['id'] = 'df-' + str(int(time.time() * 1000))
+    item['kbId'] = kb_id
+    item.setdefault('createdAt', time.strftime('%Y-%m-%d %H:%M:%S'))
+    _store().put_item('doc_file', item)
+    _sync_kb_count(kb_id)
+    return jsonify(item)
+
+
+@bp.delete('/knowledge-bases/<kb_id>/files/<file_id>')
+@require_auth
+def delete_doc_file(kb_id, file_id):
+    _kb, err = _kb_or_404(kb_id)
+    if err:
+        return err
+    item = _store().get_item('doc_file', file_id)
+    if item is None or item.get('kbId') != kb_id:
+        return _error(404, '文档不存在')
+    _store().delete_item('doc_file', file_id)
+    _sync_kb_count(kb_id)
+    return jsonify({'result': 'successful'})
+
+
+@bp.get('/knowledge-bases/<kb_id>/qa')
+@require_auth
+def list_qa_pairs(kb_id):
+    _kb, err = _kb_or_404(kb_id)
+    if err:
+        return err
+    return jsonify([q for q in _store().list_items('qa_pair') if q.get('kbId') == kb_id])
+
+
+@bp.post('/knowledge-bases/<kb_id>/qa')
+@require_auth
+def add_qa_pair(kb_id):
+    _kb, err = _kb_or_404(kb_id)
+    if err:
+        return err
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _error(400, '请求格式错误')
+    for field in ('question', 'answer'):
+        if not isinstance(data.get(field), str) or not data[field].strip():
+            return _error(400, f'{field} 不能为空')
+    item = dict(data)
+    item['id'] = 'qa-' + str(int(time.time() * 1000))
+    item['kbId'] = kb_id
+    item.setdefault('createdAt', time.strftime('%Y-%m-%d %H:%M:%S'))
+    _store().put_item('qa_pair', item)
+    _sync_kb_count(kb_id)
+    return jsonify(item)
+
+
+@bp.post('/knowledge-bases/<kb_id>/qa/batch-delete')
+@require_auth
+def batch_delete_qa_pairs(kb_id):
+    _kb, err = _kb_or_404(kb_id)
+    if err:
+        return err
+    data = request.get_json(silent=True) or {}
+    ids = data.get('ids')
+    if not isinstance(ids, list):
+        return _error(400, 'ids 必须是数组')
+    for qa_id in ids:
+        item = _store().get_item('qa_pair', qa_id)
+        if item is not None and item.get('kbId') == kb_id:
+            _store().delete_item('qa_pair', qa_id)
+    _sync_kb_count(kb_id)
     return jsonify({'result': 'successful'})
