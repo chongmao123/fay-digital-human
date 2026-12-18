@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { DialogueState } from '@/types/client';
 
 export interface DigitalHumanStage3DProps {
@@ -50,7 +51,7 @@ function resolveRolePalette(avatarRole?: string) {
  * 基于 Three.js 的 3D 数字人渲染舞台底座：
  * - 支持待机/打招呼/聆听/思考/讲解动画平滑融合 (lerp)
  * - 支持 2~4 秒随机眨眼与语音口型驱动
- * - 后续可将 GLTFLoader 接入 characterRoot 替换占位人形网格
+ * - 优先加载 UE 导出的 Fay MetaHuman glb，失败时回退到程序化占位人形
  */
 export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
   animationState,
@@ -203,6 +204,38 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
     thinkHalo.position.set(0, 1.94, 0);
     characterRoot.add(thinkHalo);
 
+    // UE 导出的 Fay MetaHuman 模型；加载成功后隐藏程序化占位人形。
+    // shortcut: 导出的 glb 不含 morph target / 动画，口型仍由字幕与 TTS 表达。
+    const proceduralParts = [...characterRoot.children];
+    const loadedModels: THREE.Object3D[] = [];
+    let ueHeadBone: THREE.Object3D | null = null;
+    const loader = new GLTFLoader();
+    const loadUeModel = (url: string) => {
+      loader.load(
+        url,
+        (gltf) => {
+          gltf.scene.traverse((child) => {
+            if (!ueHeadBone && child.name.toLowerCase() === 'head') {
+              ueHeadBone = child;
+            }
+          });
+          characterRoot.add(gltf.scene);
+          loadedModels.push(gltf.scene);
+          if (loadedModels.length >= 2) {
+            proceduralParts.forEach((part) => {
+              part.visible = false;
+            });
+          }
+        },
+        undefined,
+        () => {
+          // 模型加载失败时保留程序化人形，数字人链路仍可用。
+        },
+      );
+    };
+    loadUeModel('/models/fay_body.glb');
+    loadUeModel('/models/fay_face.glb');
+
     // 交互轨道控制（简易零依赖拖拽旋转+滚轮缩放）
     let isDragging = false;
     let prevX = 0;
@@ -323,6 +356,11 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       rightArmGroup.rotation.x = THREE.MathUtils.lerp(rightArmGroup.rotation.x, rightArmX, 0.1);
       headGroup.rotation.x = THREE.MathUtils.lerp(headGroup.rotation.x, headRotX, 0.1);
       headGroup.rotation.z = THREE.MathUtils.lerp(headGroup.rotation.z, headRotZ, 0.1);
+      if (loadedModels.length >= 2 && ueHeadBone) {
+        // 导入模型没有动画片段，用头骨做轻微姿态融合；幅度小于程序化人形以免夸张。
+        ueHeadBone.rotation.x = THREE.MathUtils.lerp(ueHeadBone.rotation.x, headRotX * 0.35, 0.1);
+        ueHeadBone.rotation.z = THREE.MathUtils.lerp(ueHeadBone.rotation.z, headRotZ * 0.35, 0.1);
+      }
       (thinkHalo.material as THREE.MeshBasicMaterial).opacity = THREE.MathUtils.lerp(
         (thinkHalo.material as THREE.MeshBasicMaterial).opacity,
         haloOpacity,
