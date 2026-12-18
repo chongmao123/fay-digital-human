@@ -1,0 +1,239 @@
+[
+  {
+    "id": 1,
+    "en_name": "Guangxi Chen",
+    "name": "陈光喜",
+    "title": "Professor",
+    "photo": "images/ph_man1_y.jpg",
+    "desc": [
+      "Professor",
+      "Dean of SAI"
+    ],
+    "room": "Room 211-2, Engineering Training Building, Huajiang Campus",
+    "email": "chgx@guet.edu.cn",
+    "post": [
+      "Professor",
+      "Dean of SAI"
+    ],
+    "experiences": [
+      "- Dean of school of Artificial Intelligence (Guilin University Of Electronic Technology)",
+      "- Professor (Guilin University Of Electronic Technology, School of Computer and Information Security)",
+      "- Guest Researcher (College of Science and Technology, Nihon University)",
+      "- Ph.D. (Chinese Academy of Sciences)",
+      "- Assistant Researcher for research and development in Intelligent educational software (Laboratory of Automated Reasoning, Chengdu Institute of Computer application, Chinese Academy of Sciences)"
+    ],
+    "research": [
+      "Professor Guangxi Chen's research focuses on intelligent educational software, automated reasoning, machine learning and its applications in education. He has led and participated in a number of national and provincial research projects, and published many academic papers in domestic and international journals and conferences.",
+      "He currently serves as the Dean of the School of Artificial Intelligence of Guilin University of Electronic Technology, and is responsible for the overall construction of the school's disciplines, teaching and scientific research."
+    ]
+  },
+  {
+    "id": 2,
+    "en_name": "Ahmad Chaddad",
+    "name": "阿哈迈德·恰达德",
+    "title": "Professor",
+    "photo": "images/ph_man2_y.jpg",
+    "desc": [
+      "Professor",
+      "Associate member, The Laboratory of Imaging, Vision and Artificial Intelligence (LIVIA)",
+      "Ecole de Technologie Superieure, Montreal, Canada"
+    ],
+    "room": "Room 226-1, Engineering Training Building, Huajiang Campus",
+    "email": "ahmadchaddad@guet.edu.cn",
+    "post": [
+      "Professor"
+    ],
+    "experiences": [
+      "- Professor (Guilin University Of Electronic Technology, School of Artificial Intelligence)",
+      "- Associate member, Laboratory of Imaging, Vision and Artificial Intelligence (LIVIA)",
+      "- Ph.D. (Ecole de Technologie Superieure, Montreal, Canada)"
+    ],
+    "research": [
+      "Research interests include medical image analysis, computer vision and deep learning, with applications in intelligent diagnosis and image segmentation."
+    ]
+  },
+  {
+    "id": 3,
+    "en_name": "Shuxue Ding",
+    "name": "丁数学",
+    "title": "Professor",
+    "photo": "images/ph_man3_y.jpg",
+    "desc": [
+      "Professor",
+      "School of Artificial Intelligence, Guilin University of Electronic Technology"
+    ],
+    "room": "Room 213-1, Engineering Training Building, Huajiang Campus",
+    "email": "dingshuxue@guet.edu.cn",
+    "post": [
+      "Professor"
+    ],
+    "experiences": [
+      "- Professor (Guilin University Of Electronic Technology, School of Artificial Intelligence)",
+      "- Ph.D. (Japan)"
+    ],
+    "research": [
+      "Research interests include machine learning, sparse signal processing and blind source separation."
+    ]
+  },
+  {
+    "id": 4,
+    "en_name": "Zhenbing Liu",
+    "name": "刘振丙",
+    "title": "Professor",
+    "photo": "images/ph_man4_y.jpg",
+    "desc": [
+      "Professor",
+      "Vice Dean of SAI"
+    ],
+    "room": "Room 211-1, Engineering Training Building, Huajiang Campus",
+    "email": "liuzhenbing@guet.edu.cn",
+    "post": [
+      "Professor",
+      "Vice Dean of SAI"
+    ],
+    "experiences": [
+      "- Vice Dean of school of Artificial Intelligence (Guilin University Of Electronic Technology)",
+      "- Professor (Guilin University Of Electronic Technology)",
+      "- Ph.D. (Chinese Academy of Sciences)"
+    ],
+    "research": [
+      "Research interests include pattern recognition, medical image processing and intelligent computing."
+    ]
+  },
+  {
+    "id": 5,
+    "en_name": "Yao Yao Mo",
+    "name": "莫尧尧",
+    "title": "Professor",
+    "photo": "images/ph_man5_y.jpg",
+    "desc": [
+      "Professor",
+      "Secretary of the Party Committee of SAI"
+    ],
+    "room": "Room 210-2, Engineering Training Building, Huajiang Campus",
+    "email": "moyaoyao@guet.edu.cn",
+    "post": [
+      "Professor",
+      "Secretary of the Party Committee of SAI"
+    ],
+    "experiences": [
+      "- Secretary of the Party Committee of SAI",
+      "- Professor (Guilin University Of Electronic Technology)"
+    ],
+    "research": [
+      "Research interests include intelligent information processing and party building in higher education."
+    ]
+  },
+  {
+    "id": 6,
+    "en_name": "Wei Li",
+    "name": "李伟",
+    "title": "Associate Professor",
+    "photo": "images/ph_man6_y.jpg",
+    "desc": [
+      "Associate Professor",
+      "School of Artificial Intelligence, Guilin University of Electronic Technology"
+    ],
+    "room": "Room 224-2, Engineering Training Building, Huajiang Campus",
+    "email": "liwei@guet.edu.cn",
+    "post": [
+      "Associate Professor"
+    ],
+    "experiences": [
+      "- Associate Professor (Guilin University Of Electronic Technology)",
+      "- Ph.D. (Sun Yat-sen University)"
+    ],
+    "research": [
+      "Research interests include natural language processing and knowledge graphs."
+    ]
+  },
+  {
+    "id": 7,
+    "en_name": "Jun Wang",
+    "name": "王军",
+    "title": "Associate Professor",
+    "photo": "images/ph_man7_y.jpg",
+    "desc": [
+      "Associate Professor",
+      "School of Artificial Intelligence, Guilin University of Electronic Technology"
+    ],
+    "room": "Room 225-1, Engineering Training Building, Huajiang Campus",
+    "email": "wangjun@guet.edu.cn",
+    "post": [
+      "Associate Professor"
+    ],
+    "experiences": [
+      "- Associate Professor (Guilin University Of Electronic Technology)"
+    ],
+    "research": [
+      "Research interests include reinforcement learning and intelligent robotics."
+    ]
+  },
+  {
+    "id": 8,
+    "en_name": "Xiaoming Zhang",
+    "name": "张晓明",
+    "title": "Associate Professor",
+    "photo": "images/ph_man8_y.jpg",
+    "desc": [
+      "Associate Professor",
+      "School of Artificial Intelligence, Guilin University of Electronic Technology"
+    ],
+    "room": "Room 227-2, Engineering Training Building, Huajiang Campus",
+    "email": "zhangxiaoming@guet.edu.cn",
+    "post": [
+      "Associate Professor"
+    ],
+    "experiences": [
+      "- Associate Professor (Guilin University Of Electronic Technology)"
+    ],
+    "research": [
+      "Research interests include computer vision and industrial defect detection."
+    ]
+  },
+  {
+    "id": 9,
+    "en_name": "Ling Chen",
+    "name": "陈玲",
+    "title": "Lecturer",
+    "photo": "images/ph_man9_y.jpg",
+    "desc": [
+      "Lecturer",
+      "School of Artificial Intelligence, Guilin University of Electronic Technology"
+    ],
+    "room": "Room 228-1, Engineering Training Building, Huajiang Campus",
+    "email": "chenling@guet.edu.cn",
+    "post": [
+      "Lecturer"
+    ],
+    "experiences": [
+      "- Lecturer (Guilin University Of Electronic Technology)",
+      "- Ph.D. (Guilin University Of Electronic Technology)"
+    ],
+    "research": [
+      "Research interests include speech recognition and multimodal learning."
+    ]
+  },
+  {
+    "id": 10,
+    "en_name": "Hai Tao",
+    "name": "刘海涛",
+    "title": "Lecturer",
+    "photo": "images/ph_man10_y.jpg",
+    "desc": [
+      "Lecturer",
+      "School of Artificial Intelligence, Guilin University of Electronic Technology"
+    ],
+    "room": "Room 229-2, Engineering Training Building, Huajiang Campus",
+    "email": "haitao@guet.edu.cn",
+    "post": [
+      "Lecturer"
+    ],
+    "experiences": [
+      "- Lecturer (Guilin University Of Electronic Technology)"
+    ],
+    "research": [
+      "Research interests include embedded AI and edge computing."
+    ]
+  }
+]

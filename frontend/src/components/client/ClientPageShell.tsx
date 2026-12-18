@@ -44,7 +44,7 @@ export const ClientPageShell: React.FC<ClientPageShellProps> = ({
         </span>
       </div>
       <div className="hp-client-top-center hp-row">
-        <span className="hp-tag hp-tag--blue">Mock 联调</span>
+        <span className="hp-tag hp-tag--blue">{import.meta.env.VITE_USE_MOCK !== 'false' ? 'Mock 联调' : '真实后端'}</span>
         {state}
       </div>
       <div className="hp-client-top-right">

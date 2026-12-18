@@ -198,7 +198,7 @@ export const ClientHomePage: React.FC = () => {
           </span>
         </div>
         <div className="hp-row" style={{ justifyContent: 'center' }}>
-          <span className="hp-tag hp-tag--blue">Mock 联调</span>
+          <span className="hp-tag hp-tag--blue">{import.meta.env.VITE_USE_MOCK !== 'false' ? 'Mock 联调' : '真实后端'}</span>
           <span>数字人显示区 · WebGL 占位底座</span>
         </div>
         <div className="hp-client-top-right">

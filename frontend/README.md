@@ -40,4 +40,13 @@ pnpm dev
 
 验证结果：`npm run typecheck`、`npm run lint`、`npm run build` 均通过；已用 Chrome 截图核对登录页、客户端主界面、资源页、设置页、管理端概览与数字人长表单。
 
-当前仍是 Mock 联调版本：真实登录、CRUD、文件上传、Excel 解析、数字人画面接入需后端接口确定后继续对接。
+## 已对接后端（2026-12-18）
+
+后端已按 `src/types/*.ts` 与 `src/api/*.ts` 的契约实现全部 `/api/**` 接口（见 `backend/README.md`），本机已用真实模式走通：
+
+- 登录：`admin / 123456`（管理员）、`teacher01 / 123456`（普通用户）
+- 启动方式：后端 8000 端口 + `frontend/.env` 设置 `VITE_USE_MOCK=false` + `pnpm dev`
+- 已验证：登录、用户/数字人/资产/知识库/资源/智能体/客户端版本列表与 CRUD、看板、客户端热更新与天气
+- 对话：`/api/client/chat` 已接后端教师数据库（提问「介绍一下陈光喜老师」会返回数据库内容）
+
+尚未真实接入：大文件上传（形象包/视频/3D 模型）、Excel 问答解析、PDF 预览、真实 3D 数字人推流（目前是 Three.js 占位底座）。

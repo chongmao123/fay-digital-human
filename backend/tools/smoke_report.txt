@@ -1,0 +1,76 @@
+﻿[REST] health: 200 {'status': 'ok', 'service': 'fay-digital-human-backend'}
+[REST] 搜索 陈光喜: 200 total= 1
+[REST] 职称 Professor: 200 total= 5
+[REST] 详情 id=1: 200 陈光喜 Professor
+[REST] 查不到: 200 40400 教师不存在
+[REST] 新增: 201 id= 13
+[REST] 修改: 200 Room 101
+[REST] 删除: 200 删除成功
+
+[MCP] SSE status: 200
+[MCP] endpoint: /mcp/messages/?session_id=76c2a24ae0954464b358d68df6f4412d
+
+--- initialize ---
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "protocolVersion": "2024-11-05",
+    "capabilities": {
+      "tools": {}
+    },
+    "serverInfo": {
+      "name": "fay-teacher-db",
+      "version": "1.0.0"
+    }
+  }
+}
+[MCP] tools: ['search_teachers', 'get_teacher', 'list_teachers']
+
+--- tools/call get_teacher(陈光喜) ---
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "姓名：陈光喜\n英文名：Guangxi Chen\n职称：Professor\n邮箱：chgx@guet.edu.cn\n办公室：Room 211-2, Engineering Training Building, Huajiang Campus\n职务：\nProfessor\nDean of SAI\n经历：\n- Dean of school of Artificial Intelligence (Guilin University Of Electronic Technology)\n- Professor (Guilin University Of Electronic Technology, School of Computer and Information Security)\n- Guest Researcher (College of Science and Technology, Nihon University)\n- Ph.D. (Chinese Academy of Sciences)\n- Assistant Researcher for research and development in Intelligent educational software (Laboratory of Automated Reasoning, Chengdu Institute of Computer application, Chinese Academy of Sciences)\n研究方向：\nProfessor Guangxi Chen's research focuses on intelligent educational software, automated reasoning, machine learning and its applications in education. He has led and participated in a number of national and provincial research projects, and published many academic papers in domestic and international journals and conferences.\nHe currently serves as the Dean of the School of Artificial Intelligence of Guilin University of Electronic Technology, and is responsible for the overall construction of the school's disciplines, teaching and scientific research.\n简介：\nProfessor\nDean of SAI"
+      }
+    ],
+    "isError": false
+  }
+}
+
+--- tools/call search_teachers(人工智能) ---
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "以下是教师数据库中匹配的教师：\n- 陈光喜（Professor）｜邮箱：chgx@guet.edu.cn｜办公室：Room 211-2, Engineering Training Building, Huajiang Campus｜研究方向/简介：Professor Guangxi Chen's research focuses on intelligent educational software, automated reasoning, machine learning and its applications in education. He has led and participated in a number of natio…\n- 阿哈迈德·恰达德（Professor）｜邮箱：ahmadchaddad@guet.edu.cn｜办公室：Room 226-1, Engineering Training Building, Huajiang Campus｜研究方向/简介：Research interests include medical image analysis, computer vision and deep learning, with applications in intelligent diagnosis and image segmentation.\n- 丁数学（Professor）｜邮箱：dingshuxue@guet.edu.cn｜办公室：Room 213-1, Engineering Training Building, Huajiang Campus｜研究方向/简介：Research interests include machine learning, sparse signal processing and blind source separation."
+      }
+    ],
+    "isError": false
+  }
+}
+[MCP] list_teachers 文本长度: 1251 包含陈光喜: True
+
+--- tools/call search_teachers(哪位老师研究人工智能) ---
+{
+  "jsonrpc": "2.0",
+  "id": 6,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "以下是教师数据库中匹配的教师：\n- 陈光喜（Professor）｜邮箱：chgx@guet.edu.cn｜办公室：Room 211-2, Engineering Training Building, Huajiang Campus｜研究方向/简介：Professor Guangxi Chen's research focuses on intelligent educational software, automated reasoning, machine learning and its applications in education. He has led and participated in a number of natio…\n- 阿哈迈德·恰达德（Professor）｜邮箱：ahmadchaddad@guet.edu.cn｜办公室：Room 226-1, Engineering Training Building, Huajiang Campus｜研究方向/简介：Research interests include medical image analysis, computer vision and deep learning, with applications in intelligent diagnosis and image segmentation.\n- 丁数学（Professor）｜邮箱：dingshuxue@guet.edu.cn｜办公室：Room 213-1, Engineering Training Building, Huajiang Campus｜研究方向/简介：Research interests include machine learning, sparse signal processing and blind source separation.\n- 李伟（Associate Professor）｜邮箱：liwei@guet.edu.cn｜办公室：Room 224-2, Engineering Training Building, Huajiang Campus｜研究方向/简介：Research interests include natural language processing and knowledge graphs.\n- 王军（Associate Professor）｜邮箱：wangjun@guet.edu.cn｜办公室：Room 225-1, Engineering Training Building, Huajiang Campus｜研究方向/简介：Research interests include reinforcement learning and intelligent robotics."
+      }
+    ],
+    "isError": false
+  }
+}
+
+全部通过：REST 教师接口 + MCP SSE 数字人取数链路

@@ -1,0 +1,158 @@
+﻿[login] OK user = 系统管理员 role = admin
+[login] 错误密码 -> 401 账号或密码错误
+[users] count = 2
+[list] /api/digital-humans -> 3 条
+[list] /api/avatars -> 6 条
+[list] /api/backgrounds -> 6 条
+[list] /api/voices -> 3 条
+[list] /api/knowledge-bases?kbType=doc -> 2 条
+[list] /api/knowledge-bases?kbType=qa -> 1 条
+[list] /api/resources?resourceType=video -> 1 条
+[list] /api/agents -> 2 条
+[list] /api/client-versions -> 2 条
+
+--- GET /api/dashboard/admin/overview ---
+{
+  "activeUserCount": 2,
+  "activeDigitalHumanCount": 3,
+  "docKnowledgeBaseCount": 2,
+  "qaKnowledgeBaseCount": 1,
+  "videoResourceCount": 1,
+  "docResourceCount": 1,
+  "model3dResourceCount": 1,
+  "totalInteractions": 18460,
+  "todayNewInteractions": 342
+}
+
+--- GET /api/dashboard/usage-trend?range=day ---
+[
+  {
+    "date": "12-11",
+    "interactions": 215
+  },
+  {
+    "date": "12-12",
+    "interactions": 268
+  },
+  {
+    "date": "12-13",
+    "interactions": 310
+  },
+  {
+    "date": "12-14",
+    "interactions": 284
+  },
+  {
+    "date": "12-15",
+    "interactions": 392
+  },
+  {
+    "date": "12-16",
+    "interactions": 356
+  },
+  {
+    "date": "12-17",
+    "interactions": 342
+  }
+]
+
+--- GET /api/dashboard/admin/models?range=today ---
+[
+  {
+    "id": "m-asr",
+    "name": "FunASR 流式语音识别",
+    "category": "ASR",
+    "callCount": 3156,
+    "successRate": 99.4,
+    "tokenCount": 0,
+    "status": "normal"
+  },
+  {
+    "id": "m-llm",
+    "name": "Qwen2.5-72B 对话引擎",
+    "category": "LLM",
+    "callCount": 3076,
+    "successRate": 99.1,
+    "tokenCount": 803485,
+    "status": "normal"
+  },
+  {
+    "id": "m-tts",
+    "name": "CosyVoice 云端语音合成",
+    "category": "TTS",
+    "callCount": 3020,
+    "successRate": 98.7,
+    "tokenCount": 0,
+    "status": "normal"
+  }
+]
+
+--- GET /api/dashboard/admin/storage ---
+{
+  "totalGb": 500,
+  "usedGb": 164.5,
+  "freeGb": 335.5,
+  "breakdown": [
+    {
+      "category": "形象文件",
+      "usedGb": 68.2
+    },
+    {
+      "category": "背景文件",
+      "usedGb": 31.8
+    },
+    {
+      "category": "知识库文件",
+      "usedGb": 12.4
+    },
+    {
+      "category": "资源文件",
+      "usedGb": 41.6
+    },
+    {
+      "category": "其他",
+      "usedGb": 10.5
+    }
+  ]
+}
+
+--- GET /api/dashboard/user/workbench ---
+{
+  "myDigitalHumanCount": 0,
+  "myAvatarCount": 0,
+  "myBackgroundCount": 0,
+  "myVoiceCount": 0,
+  "myKnowledgeBaseCount": 0,
+  "myResourceCount": 0,
+  "totalInteractions": 1280,
+  "todayNewInteractions": 46
+}
+[CRUD] 新增 -> ver-1797556180552 9.9.9
+[CRUD] 改/状态/删 OK
+[KB] 问答增删 OK
+
+--- GET /api/client/hot-update ---
+{
+  "hasUpdate": true,
+  "latestVersion": "1.2.0",
+  "files": [
+    "amber-client-v1.2.0.zip"
+  ]
+}
+[client] weather = 北京 6°C
+
+--- POST /api/client/chat（介绍陈光喜） ---
+{
+  "replyText": "根据教师数据库：陈光喜（Professor）：Professor Guangxi Chen's research focuses on intelligent educational software, a",
+  "matchedResources": [],
+  "source": "knowledge_base"
+}
+
+--- POST /api/client/chat（人工智能） ---
+{
+  "replyText": "根据教师数据库：陈光喜（Professor）：Professor Guangxi Chen's research focuses on intelligent educational software, a；阿哈迈德·恰达德（Professor）：Research interests include medical image analysis, computer vision and de...",
+  "matchedResources": [],
+  "source": "knowledge_base"
+}
+
+平台接口全部通过：登录/用户/各模块 CRUD/看板/客户端/对话接教师库

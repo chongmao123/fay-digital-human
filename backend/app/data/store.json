@@ -1,0 +1,727 @@
+{
+  "users": [
+    {
+      "id": "u-admin",
+      "username": "系统管理员",
+      "account": "admin",
+      "role": "admin",
+      "permissions": [
+        "digital_human",
+        "avatar",
+        "background",
+        "voice",
+        "knowledge_doc",
+        "knowledge_qa",
+        "resource_video",
+        "resource_doc",
+        "resource_3d",
+        "agent"
+      ],
+      "status": "enabled",
+      "weatherCityCode": "101010100",
+      "weatherApiKeyConfigured": true,
+      "createdAt": "2026-10-01 09:00:00",
+      "password": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+      "id": "u-demo",
+      "username": "演示老师",
+      "account": "teacher01",
+      "role": "user",
+      "permissions": [
+        "digital_human",
+        "avatar",
+        "background",
+        "voice",
+        "knowledge_doc",
+        "knowledge_qa",
+        "resource_video",
+        "resource_doc",
+        "resource_3d",
+        "agent"
+      ],
+      "status": "enabled",
+      "weatherCityCode": "101020100",
+      "weatherApiKeyConfigured": true,
+      "createdAt": "2026-10-12 14:20:00",
+      "password": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    }
+  ],
+  "digitalHumans": [
+    {
+      "id": "dh-1",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "教育讲师·小珀",
+      "description": "高校教学与智慧课堂专属3D助教",
+      "persona": "你是一名亲切专业的高校人工智能助教“小珀”，擅长用通俗易懂、条理清晰的语言回答同学们的学习问题。每次回答控制在200字以内。",
+      "avatarId": "av-1",
+      "backgroundId": "bg-2",
+      "voiceId": "vc-1",
+      "speechRate": 1,
+      "pitch": 1,
+      "knowledgeBaseIds": [
+        "kb-1",
+        "kb-2"
+      ],
+      "wakeWords": [
+        {
+          "word": "你好小珀",
+          "sensitivity": 80
+        }
+      ],
+      "interruptWords": [
+        {
+          "word": "停止回复",
+          "sensitivity": 85
+        }
+      ],
+      "greetings": [
+        "您好，请问有什么可以帮到您。"
+      ],
+      "waitingPhrases": [
+        "请稍等，我想一下…"
+      ],
+      "lectureMode": {
+        "enabled": true,
+        "content": "欢迎各位老师和同学来到智慧教室，我是3D数字人助教小珀。今天我们将一起探索人工智能语音交互与三维渲染技术。",
+        "triggerWords": [
+          {
+            "word": "开始讲解",
+            "sensitivity": 80
+          }
+        ],
+        "closeWords": [
+          {
+            "word": "结束讲解",
+            "sensitivity": 85
+          }
+        ]
+      },
+      "status": "enabled",
+      "createdAt": "2026-10-11 09:00:00"
+    },
+    {
+      "id": "dh-2",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "文旅导游·清照",
+      "description": "古风文旅讲解与诗词互动数字人",
+      "persona": "你是宋代才女李清照形象的文旅导览数字人，语气温婉雅致，擅长介绍历史文化与景区特色。",
+      "avatarId": "av-2",
+      "backgroundId": "bg-1",
+      "voiceId": "vc-1",
+      "speechRate": 0.95,
+      "pitch": 1.05,
+      "knowledgeBaseIds": [
+        "kb-1"
+      ],
+      "wakeWords": [
+        {
+          "word": "你好清照",
+          "sensitivity": 80
+        }
+      ],
+      "interruptWords": [
+        {
+          "word": "停止回复",
+          "sensitivity": 85
+        }
+      ],
+      "greetings": [
+        "有朋自远方来，请问今日想了解哪处名胜风物？"
+      ],
+      "waitingPhrases": [
+        "容我思忖片刻…"
+      ],
+      "lectureMode": {
+        "enabled": true,
+        "content": "各位嘉宾好，欢迎来到文旅数字展馆，接下来由我带领大家走进宋韵江南的历史画卷。",
+        "triggerWords": [
+          {
+            "word": "开启导览",
+            "sensitivity": 80
+          }
+        ],
+        "closeWords": [
+          {
+            "word": "退出导览",
+            "sensitivity": 85
+          }
+        ]
+      },
+      "status": "enabled",
+      "createdAt": "2026-10-11 10:00:00"
+    },
+    {
+      "id": "dh-3",
+      "ownerType": "user",
+      "ownerUserId": "u-demo",
+      "ownerUsername": "演示老师",
+      "previewUrl": "",
+      "name": "课程答疑助手",
+      "description": "个人定制的软件工程课程答疑数字人",
+      "persona": "你是软件工程课程助教，负责解答前后端分离架构、React与Vite构建部署等问题。",
+      "avatarId": "av-6",
+      "backgroundId": "bg-6",
+      "voiceId": "vc-3",
+      "speechRate": 1,
+      "pitch": 1,
+      "knowledgeBaseIds": [
+        "kb-3"
+      ],
+      "wakeWords": [
+        {
+          "word": "你好助教",
+          "sensitivity": 80
+        }
+      ],
+      "interruptWords": [
+        {
+          "word": "停止回复",
+          "sensitivity": 85
+        }
+      ],
+      "greetings": [
+        "你好！关于全栈开发课程有什么问题都可以问我。"
+      ],
+      "waitingPhrases": [
+        "正在检索课程资料…"
+      ],
+      "lectureMode": {
+        "enabled": false,
+        "content": "",
+        "triggerWords": [
+          {
+            "word": "开始讲解",
+            "sensitivity": 80
+          }
+        ],
+        "closeWords": [
+          {
+            "word": "结束讲解",
+            "sensitivity": 85
+          }
+        ]
+      },
+      "status": "enabled",
+      "createdAt": "2026-11-12 16:00:00"
+    }
+  ],
+  "avatars": [
+    {
+      "id": "av-1",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "教育讲师",
+      "description": "年轻女性教师，短发，上西装下裙子",
+      "presetRole": "教育讲师",
+      "fileUrl": "/assets/avatars/teacher.zip",
+      "version": "1.2.0",
+      "status": "enabled",
+      "createdAt": "2026-10-02 10:00:00"
+    },
+    {
+      "id": "av-2",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "历史人物·李清照",
+      "description": "女性古人，如：李清照",
+      "presetRole": "历史人物",
+      "fileUrl": "/assets/avatars/liqingzhao.zip",
+      "version": "1.0.0",
+      "status": "enabled",
+      "createdAt": "2026-10-02 10:15:00"
+    },
+    {
+      "id": "av-3",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "虚拟医生",
+      "description": "女性医生，衬衫白大褂",
+      "presetRole": "虚拟医生",
+      "fileUrl": "/assets/avatars/doctor.zip",
+      "version": "1.1.0",
+      "status": "enabled",
+      "createdAt": "2026-10-03 09:30:00"
+    },
+    {
+      "id": "av-4",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "文旅导游",
+      "description": "女性角色，穿汉服",
+      "presetRole": "文旅导游",
+      "fileUrl": "/assets/avatars/hanfu_guide.zip",
+      "version": "1.0.1",
+      "status": "enabled",
+      "createdAt": "2026-10-04 11:00:00"
+    },
+    {
+      "id": "av-5",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "党建专家",
+      "description": "女性角色，穿黑西装",
+      "presetRole": "党建专家",
+      "fileUrl": "/assets/avatars/party_expert.zip",
+      "version": "1.0.0",
+      "status": "enabled",
+      "createdAt": "2026-10-05 16:00:00"
+    },
+    {
+      "id": "av-6",
+      "ownerType": "user",
+      "ownerUserId": "u-demo",
+      "ownerUsername": "演示老师",
+      "previewUrl": "",
+      "name": "卡通助手小珀",
+      "description": "自定义卡通形象角色",
+      "presetRole": "卡通人物",
+      "fileUrl": "/assets/avatars/cartoon_amber.zip",
+      "version": "1.0.0",
+      "status": "enabled",
+      "createdAt": "2026-11-01 15:10:00"
+    }
+  ],
+  "backgrounds": [
+    {
+      "id": "bg-1",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "展厅（科技展厅）",
+      "description": "科技展厅模型，用于企业介绍",
+      "sceneType": "model",
+      "presetColor": "#0c1b33",
+      "fileUrl": "/assets/scenes/exhibition_hall.zip",
+      "version": "1.0.0",
+      "status": "enabled",
+      "createdAt": "2026-10-02 10:00:00"
+    },
+    {
+      "id": "bg-2",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "图书馆",
+      "description": "图书馆背景图，用于教学助手场景",
+      "sceneType": "image",
+      "presetColor": "#1f2937",
+      "fileUrl": "/assets/scenes/library.zip",
+      "version": "1.0.0",
+      "status": "enabled",
+      "createdAt": "2026-10-02 10:10:00"
+    },
+    {
+      "id": "bg-3",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "黑盒子",
+      "description": "黑色盒子模型",
+      "sceneType": "model",
+      "presetColor": "#0a0a0c",
+      "fileUrl": "/assets/scenes/black_box.zip",
+      "version": "1.0.0",
+      "status": "enabled",
+      "createdAt": "2026-10-02 10:20:00"
+    },
+    {
+      "id": "bg-4",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "白盒子",
+      "description": "白色盒子模型",
+      "sceneType": "model",
+      "presetColor": "#cbd5e1",
+      "fileUrl": "/assets/scenes/white_box.zip",
+      "version": "1.0.0",
+      "status": "enabled",
+      "createdAt": "2026-10-02 10:30:00"
+    },
+    {
+      "id": "bg-5",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "白色站台",
+      "description": "白色背景模型",
+      "sceneType": "model",
+      "presetColor": "#e2e8f0",
+      "fileUrl": "/assets/scenes/white_stage.zip",
+      "version": "1.0.0",
+      "status": "enabled",
+      "createdAt": "2026-10-02 10:40:00"
+    },
+    {
+      "id": "bg-6",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "通道（科技通道）",
+      "description": "科技通道背景图",
+      "sceneType": "image",
+      "presetColor": "#0f2847",
+      "fileUrl": "/assets/scenes/tech_corridor.zip",
+      "version": "1.0.0",
+      "status": "enabled",
+      "createdAt": "2026-10-02 10:50:00"
+    }
+  ],
+  "voices": [
+    {
+      "id": "vc-1",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "知性女声·小珀",
+      "description": "清晰温柔的普通话教学女声",
+      "gender": "female",
+      "sourceType": "upload",
+      "audioText": "欢迎来到琥珀AI数字人教学助手平台。",
+      "sampleText": "大家好！这是我使用声音克隆技术生成的语音内容，这项技术给我们的生活带来了很大的便利，我很高兴能和大家一起体验！",
+      "status": "enabled",
+      "createdAt": "2026-10-02 11:00:00"
+    },
+    {
+      "id": "vc-2",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "沉稳男声·展馆讲解",
+      "description": "适合科技展厅与党建介绍的沉稳男声",
+      "gender": "male",
+      "sourceType": "upload",
+      "audioText": "下面由我为您介绍本展厅的核心科技成果。",
+      "sampleText": "大家好！这是我使用声音克隆技术生成的语音内容，这项技术给我们的生活带来了很大的便利，我很高兴能和大家一起体验！",
+      "status": "enabled",
+      "createdAt": "2026-10-03 11:00:00"
+    },
+    {
+      "id": "vc-3",
+      "ownerType": "user",
+      "ownerUserId": "u-demo",
+      "ownerUsername": "演示老师",
+      "previewUrl": "",
+      "name": "我的克隆音色",
+      "description": "用户自录克隆音色",
+      "sourceType": "record",
+      "sampleText": "大家好！这是我使用声音克隆技术生成的语音内容，这项技术给我们的生活带来了很大的便利，我很高兴能和大家一起体验！",
+      "status": "enabled",
+      "createdAt": "2026-11-05 09:20:00"
+    }
+  ],
+  "knowledgeBases": [
+    {
+      "id": "kb-1",
+      "kbType": "doc",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "琥珀数字人系统手册",
+      "description": "包含系统操作指南、技术架构与常见业务规则",
+      "itemCount": 4,
+      "status": "enabled",
+      "createdAt": "2026-10-05 09:00:00"
+    },
+    {
+      "id": "kb-2",
+      "kbType": "qa",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "校园教学高频问答库",
+      "description": "教学助教常用课程答疑问答对",
+      "itemCount": 3,
+      "status": "enabled",
+      "createdAt": "2026-10-06 10:30:00"
+    },
+    {
+      "id": "kb-3",
+      "kbType": "doc",
+      "ownerType": "user",
+      "ownerUserId": "u-demo",
+      "ownerUsername": "演示老师",
+      "previewUrl": "",
+      "name": "计算机课程讲义库",
+      "description": "数据结构与软件工程课程文档",
+      "itemCount": 2,
+      "status": "enabled",
+      "createdAt": "2026-11-10 13:15:00"
+    }
+  ],
+  "docFiles": [
+    {
+      "id": "df-1",
+      "kbId": "kb-1",
+      "fileName": "琥珀AI数字人操作规范.pdf",
+      "fileFormat": "pdf",
+      "fileSizeMb": 3.4,
+      "createdAt": "2026-10-05 09:05:00"
+    },
+    {
+      "id": "df-2",
+      "kbId": "kb-1",
+      "fileName": "语音交互与唤醒词配置说明.md",
+      "fileFormat": "markdown",
+      "fileSizeMb": 0.4,
+      "createdAt": "2026-10-05 09:10:00"
+    }
+  ],
+  "qaPairs": [
+    {
+      "id": "qa-1",
+      "kbId": "kb-2",
+      "question": "如何唤醒数字人进行对话？",
+      "answer": "您可以直接说出唤醒词“你好小珀”，或点击屏幕上的数字人对话按钮进入聆听状态。",
+      "createdAt": "2026-10-06 10:35:00"
+    },
+    {
+      "id": "qa-2",
+      "kbId": "kb-2",
+      "question": "如何打断数字人当前的思考或回复？",
+      "answer": "说出打断词“停止回复”即可立即中断当前思考或语音播报。",
+      "createdAt": "2026-10-06 10:40:00"
+    },
+    {
+      "id": "qa-3",
+      "kbId": "kb-2",
+      "question": "如何查看企业展厅宣传视频？",
+      "answer": "您可以在对话中提到“展厅宣传”，或前往“资源展示-视频资源”查看相关介绍视频。",
+      "createdAt": "2026-10-06 10:45:00"
+    }
+  ],
+  "resources": [
+    {
+      "id": "res-1",
+      "resourceType": "video",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "智慧展厅数字人宣传片",
+      "keywords": [
+        "展厅",
+        "宣传",
+        "企业介绍",
+        "数字人"
+      ],
+      "digitalHumanExplain": true,
+      "driveMode": "text",
+      "explainContent": "这是琥珀AI数字人智慧展厅宣传片，为您展示数字人在教育、文旅和企业接待中的多模态交互能力。",
+      "fileUrl": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+      "fileFormat": "mp4",
+      "fileSizeMb": 18.6,
+      "status": "enabled",
+      "createdAt": "2026-10-08 09:00:00"
+    },
+    {
+      "id": "res-2",
+      "resourceType": "doc",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "琥珀AI数字人技术白皮书.pdf",
+      "keywords": [
+        "白皮书",
+        "技术方案",
+        "架构",
+        "文档"
+      ],
+      "digitalHumanExplain": true,
+      "driveMode": "text",
+      "explainContent": "该文档详细阐述了ASR语音识别、LLM流式推理、TTS语音合成与实时唇形同步的核心技术链路。",
+      "fileUrl": "/mock/whitepaper.pdf",
+      "fileFormat": "pdf",
+      "fileSizeMb": 4.2,
+      "status": "enabled",
+      "createdAt": "2026-10-09 14:00:00"
+    },
+    {
+      "id": "res-3",
+      "resourceType": "model3d",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "智能交互一体机3D结构模型",
+      "keywords": [
+        "一体机",
+        "3D模型",
+        "硬件",
+        "结构"
+      ],
+      "digitalHumanExplain": true,
+      "driveMode": "text",
+      "explainContent": "您现在看到的是3D智能交互一体机模型，支持360度拖拽旋转与滚轮缩放查看。",
+      "fileUrl": "/mock/kiosk.fbx",
+      "fileFormat": "fbx",
+      "fileSizeMb": 42.5,
+      "status": "enabled",
+      "createdAt": "2026-10-10 11:30:00"
+    }
+  ],
+  "agents": [
+    {
+      "id": "ag-1",
+      "ownerType": "system",
+      "ownerUsername": "系统管理员",
+      "previewUrl": "",
+      "name": "展厅导览智能体",
+      "description": "熟悉企业展厅路线、产品亮点与技术方案的专属智能体",
+      "persona": "你是企业展厅首席导览官，擅长结合展厅资源引导访客参观。",
+      "greeting": "您好！我是展厅导览智能体，您可以向我咨询展厅路线或产品介绍。",
+      "trainingFilesCount": 3,
+      "status": "enabled",
+      "createdAt": "2026-10-15 10:00:00"
+    },
+    {
+      "id": "ag-2",
+      "ownerType": "user",
+      "ownerUserId": "u-demo",
+      "ownerUsername": "演示老师",
+      "previewUrl": "",
+      "name": "课设答辩模拟官",
+      "description": "模拟评委老师进行大三全栈课设答辩提问",
+      "persona": "你是一名严谨的软件工程评委，会针对系统架构、接口规范与交互体验提问。",
+      "greeting": "同学你好，请简要介绍你们3D数字人前端框架的技术选型与核心亮点。",
+      "trainingFilesCount": 2,
+      "status": "enabled",
+      "createdAt": "2026-11-18 14:30:00"
+    }
+  ],
+  "clientVersions": [
+    {
+      "id": "ver-1",
+      "version": "1.0.0",
+      "packageName": "amber-client-v1.0.0.zip",
+      "fileSizeMb": 128.4,
+      "releaseNotes": "初始发布版本，包含基础3D渲染与语音对话模块",
+      "createdAt": "2026-10-01 12:00:00"
+    },
+    {
+      "id": "ver-2",
+      "version": "1.2.0",
+      "packageName": "amber-client-v1.2.0.zip",
+      "fileSizeMb": 146.8,
+      "releaseNotes": "新增二期资源展示（视频/文档/3D模型）及智能体模块",
+      "createdAt": "2026-11-20 18:00:00"
+    }
+  ],
+  "dashboard": {
+    "adminOverview": {
+      "activeUserCount": 24,
+      "activeDigitalHumanCount": 12,
+      "docKnowledgeBaseCount": 8,
+      "qaKnowledgeBaseCount": 5,
+      "videoResourceCount": 14,
+      "docResourceCount": 9,
+      "model3dResourceCount": 6,
+      "totalInteractions": 18460,
+      "todayNewInteractions": 342
+    },
+    "usageTrend": [
+      {
+        "date": "12-11",
+        "interactions": 215
+      },
+      {
+        "date": "12-12",
+        "interactions": 268
+      },
+      {
+        "date": "12-13",
+        "interactions": 310
+      },
+      {
+        "date": "12-14",
+        "interactions": 284
+      },
+      {
+        "date": "12-15",
+        "interactions": 392
+      },
+      {
+        "date": "12-16",
+        "interactions": 356
+      },
+      {
+        "date": "12-17",
+        "interactions": 342
+      }
+    ],
+    "modelRuntime": [
+      {
+        "id": "m-asr",
+        "name": "FunASR 流式语音识别",
+        "category": "ASR",
+        "callCount": 18940,
+        "successRate": 99.4,
+        "tokenCount": 0,
+        "status": "normal"
+      },
+      {
+        "id": "m-llm",
+        "name": "Qwen2.5-72B 对话引擎",
+        "category": "LLM",
+        "callCount": 18460,
+        "successRate": 99.1,
+        "tokenCount": 4820910,
+        "status": "normal"
+      },
+      {
+        "id": "m-tts",
+        "name": "CosyVoice 云端语音合成",
+        "category": "TTS",
+        "callCount": 18120,
+        "successRate": 98.7,
+        "tokenCount": 0,
+        "status": "normal"
+      }
+    ],
+    "storageUsage": {
+      "totalGb": 500,
+      "usedGb": 164.5,
+      "freeGb": 335.5,
+      "breakdown": [
+        {
+          "category": "形象文件",
+          "usedGb": 68.2
+        },
+        {
+          "category": "背景文件",
+          "usedGb": 31.8
+        },
+        {
+          "category": "知识库文件",
+          "usedGb": 12.4
+        },
+        {
+          "category": "资源文件",
+          "usedGb": 41.6
+        },
+        {
+          "category": "其他",
+          "usedGb": 10.5
+        }
+      ]
+    },
+    "userWorkbench": {
+      "myDigitalHumanCount": 1,
+      "myAvatarCount": 1,
+      "myBackgroundCount": 0,
+      "myVoiceCount": 1,
+      "myKnowledgeBaseCount": 1,
+      "myResourceCount": 0,
+      "totalInteractions": 1280,
+      "todayNewInteractions": 46
+    }
+  }
+}
