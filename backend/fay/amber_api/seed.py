@@ -130,6 +130,9 @@ ITEMS = [
                         'status': 'enabled', 'createdAt': '2026-11-20 18:00:00'}),
 ]
 
+# 最近 7 天的演示交互量，供看板趋势聚合；真实对话会继续追加到 interactions 表。
+TREND_COUNTS = [12, 18, 25, 20, 30, 28, 34]
+
 META = {
     'hot_update_version': '1.2.0',
     'hot_update_files': json.dumps(

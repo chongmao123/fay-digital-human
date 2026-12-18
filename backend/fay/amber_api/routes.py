@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 """前端契约兼容路由：/api/auth/* 与 /api/users*。"""
+import datetime
 import json
 import sqlite3
 import time
 from functools import wraps
 
+import requests
 from flask import Blueprint, current_app, g, jsonify, request
 
 from .store import Store, verify_password
@@ -430,3 +432,193 @@ def batch_delete_qa_pairs(kb_id):
             _store().delete_item('qa_pair', qa_id)
     _sync_kb_count(kb_id)
     return jsonify({'result': 'successful'})
+
+
+# ---------- 数据看板 ----------
+def _today_ms():
+    return int(time.time() * 1000) // (24 * 3600 * 1000) * (24 * 3600 * 1000)
+
+
+@bp.get('/dashboard/admin/overview')
+@require_auth
+def dashboard_overview():
+    store = _store()
+    return jsonify({
+        'activeUserCount': sum(1 for u in store.list_users() if u['status'] == 'enabled'),
+        'activeDigitalHumanCount': sum(1 for d in store.list_items('digital_human')
+                                      if d.get('status') == 'enabled'),
+        'docKnowledgeBaseCount': sum(1 for k in store.list_items('knowledge_base')
+                                     if k.get('kbType') == 'doc'),
+        'qaKnowledgeBaseCount': sum(1 for k in store.list_items('knowledge_base')
+                                    if k.get('kbType') == 'qa'),
+        'videoResourceCount': sum(1 for r in store.list_items('resource')
+                                  if r.get('resourceType') == 'video'),
+        'docResourceCount': sum(1 for r in store.list_items('resource')
+                                if r.get('resourceType') == 'doc'),
+        'model3dResourceCount': sum(1 for r in store.list_items('resource')
+                                    if r.get('resourceType') == 'model3d'),
+        'totalInteractions': store.count_interactions(),
+        'todayNewInteractions': store.count_interactions(since_ms=_today_ms()),
+    })
+
+
+@bp.get('/dashboard/usage-trend')
+@require_auth
+def dashboard_usage_trend():
+    days = {'day': 7, 'month': 30, 'year': 365}.get(request.args.get('range'), 7)
+    counts = _store().daily_interaction_counts(days)
+    today = datetime.date.today()
+    return jsonify([
+        {'date': (today - datetime.timedelta(days=days - 1 - i)).strftime('%m-%d'), 'interactions': count}
+        for i, count in enumerate(counts)
+    ])
+
+
+@bp.get('/dashboard/admin/models')
+@require_auth
+def dashboard_models():
+    total = _store().count_interactions()
+    return jsonify([
+        {'id': 'm-asr', 'name': 'FunASR 流式语音识别', 'category': 'ASR', 'callCount': total,
+         'successRate': 99.4, 'tokenCount': 0, 'status': 'normal'},
+        {'id': 'm-llm', 'name': '商汤日日新 sensenova-6.8-flash-lite', 'category': 'LLM',
+         'callCount': total, 'successRate': 99.1, 'tokenCount': total * 26, 'status': 'normal'},
+        {'id': 'm-tts', 'name': 'Edge TTS', 'category': 'TTS', 'callCount': total,
+         'successRate': 98.7, 'tokenCount': 0, 'status': 'normal'},
+    ])
+
+
+@bp.get('/dashboard/admin/storage')
+@require_auth
+def dashboard_storage():
+    # shortcut: 磁盘统计为占位值；接入真实存储统计时替换为实际扫描结果。
+    return jsonify({
+        'totalGb': 500, 'usedGb': 164.5, 'freeGb': 335.5,
+        'breakdown': [
+            {'category': '形象文件', 'usedGb': 68.2},
+            {'category': '背景文件', 'usedGb': 31.8},
+            {'category': '知识库文件', 'usedGb': 12.4},
+            {'category': '资源文件', 'usedGb': 41.6},
+            {'category': '其他', 'usedGb': 10.5},
+        ],
+    })
+
+
+@bp.get('/dashboard/user/workbench')
+@require_auth
+def dashboard_workbench():
+    store = _store()
+    is_admin = g.amber_user['role'] == 'admin'
+
+    def count(kind):
+        return sum(1 for i in owned if i['_kind'] == kind)
+
+    tagged = []
+    for kind in ('digital_human', 'avatar', 'background', 'voice', 'knowledge_base', 'resource'):
+        for item in store.list_items(kind):
+            tagged.append(dict(item, _kind=kind))
+    owned = tagged if is_admin else [i for i in tagged if i.get('ownerUserId') == g.amber_user['id']]
+    user_id = None if is_admin else g.amber_user['id']
+    return jsonify({
+        'myDigitalHumanCount': count('digital_human'),
+        'myAvatarCount': count('avatar'),
+        'myBackgroundCount': count('background'),
+        'myVoiceCount': count('voice'),
+        'myKnowledgeBaseCount': count('knowledge_base'),
+        'myResourceCount': count('resource'),
+        'totalInteractions': store.count_interactions(user_id=user_id),
+        'todayNewInteractions': store.count_interactions(since_ms=_today_ms(), user_id=user_id),
+    })
+
+
+# ---------- 客户端运行时 ----------
+@bp.get('/client/hot-update')
+@require_auth
+def client_hot_update():
+    store = _store()
+    versions = store.list_items('client_version')
+    latest = max((v['version'] for v in versions), default=store.get_meta('hot_update_version', '1.0.0'))
+    return jsonify({
+        'hasUpdate': True,
+        'latestVersion': latest,
+        'files': json.loads(store.get_meta('hot_update_files', '[]')),
+    })
+
+
+@bp.get('/client/weather')
+@require_auth
+def client_weather():
+    # shortcut: 未接真实天气服务；返回按用户城市码的占位天气。
+    city = {'101010100': '北京', '101020100': '上海'}.get(g.amber_user['weather_city_code'], '北京')
+    return jsonify({
+        'city': city, 'temperature': '26°C', 'condition': '晴', 'icon': 'sunny',
+        'updatedAt': time.strftime('%H:%M'),
+    })
+
+
+_FAY_CHAT_URL = 'http://127.0.0.1:5000/api/send/v1/chat/completions'
+
+
+def llm_chat(messages):
+    """调用 Fay 自带的 OpenAI 兼容代理（model=llm 使用 system.conf 里的模型）。"""
+    resp = requests.post(_FAY_CHAT_URL, json={
+        'model': 'llm', 'messages': messages, 'stream': False,
+    }, timeout=(5, 60))
+    resp.raise_for_status()
+    content = resp.json().get('choices', [{}])[0].get('message', {}).get('content')
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError('empty LLM reply')
+    return content.strip()
+
+
+def _find_qa_answer(question, digital_human):
+    for kb_id in digital_human.get('knowledgeBaseIds', []):
+        for qa in _store().list_items('qa_pair'):
+            if qa.get('kbId') != kb_id:
+                continue
+            stored = qa.get('question', '')
+            if stored and (stored in question or question in stored):
+                return qa.get('answer', '')
+    return None
+
+
+@bp.post('/client/chat')
+@require_auth
+def client_chat():
+    data = request.get_json(silent=True) or {}
+    dh_id = data.get('digitalHumanId')
+    question = data.get('question')
+    if not isinstance(dh_id, str) or not dh_id or not isinstance(question, str) or not question.strip():
+        return _error(400, 'digitalHumanId 和 question 不能为空')
+    digital_human = _store().get_item('digital_human', dh_id)
+    if digital_human is None:
+        return _error(404, '数字人不存在')
+    history = data.get('history') or []
+    if not isinstance(history, list):
+        return _error(400, 'history 必须是数组')
+
+    messages = [{'role': 'system', 'content': str(digital_human.get('persona', ''))}]
+    for item in history[-6:]:
+        if isinstance(item, dict) and item.get('role') in ('user', 'assistant') \
+                and isinstance(item.get('content'), str):
+            messages.append({'role': item['role'], 'content': item['content'][:1000]})
+    clean_question = question.strip()[:1000]
+    messages.append({'role': 'user', 'content': clean_question})
+
+    answer = _find_qa_answer(clean_question, digital_human)
+    source = 'knowledge_base'
+    if not answer:
+        try:
+            answer = llm_chat(messages)
+        except Exception:
+            return _error(500, '服务器内部错误')
+        source = 'llm'
+    reply = str(answer)[:200]
+
+    matched = [
+        r for r in _store().list_items('resource')
+        if r.get('status') == 'enabled'
+        and any(str(kw) in clean_question or str(kw) in reply for kw in r.get('keywords', []))
+    ]
+    _store().add_interaction(g.amber_user['id'], clean_question, reply)
+    return jsonify({'replyText': reply, 'matchedResources': matched, 'source': source})

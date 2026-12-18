@@ -241,13 +241,18 @@ class Store:
         )
         self.conn.commit()
 
-    def count_interactions(self, since_ms=None):
-        if since_ms is None:
-            row = self.conn.execute('SELECT COUNT(*) AS n FROM interactions').fetchone()
-        else:
-            row = self.conn.execute('SELECT COUNT(*) AS n FROM interactions WHERE created_at >= ?',
-                                    (since_ms,)).fetchone()
-        return row['n']
+    def count_interactions(self, since_ms=None, user_id=None):
+        where, params = [], []
+        if since_ms is not None:
+            where.append('created_at >= ?')
+            params.append(since_ms)
+        if user_id is not None:
+            where.append('user_id = ?')
+            params.append(user_id)
+        sql = 'SELECT COUNT(*) AS n FROM interactions'
+        if where:
+            sql += ' WHERE ' + ' AND '.join(where)
+        return self.conn.execute(sql, params).fetchone()['n']
 
     def get_meta(self, key, default=None):
         row = self.conn.execute('SELECT value FROM meta WHERE key = ?', (key,)).fetchone()
@@ -262,7 +267,7 @@ class Store:
 
     # ---------- seed ----------
     def _ensure_seed(self):
-        from .seed import ITEMS, META, USERS
+        from .seed import ITEMS, META, TREND_COUNTS, USERS
         if self.conn.execute('SELECT COUNT(*) AS n FROM users').fetchone()['n'] == 0:
             for user in USERS:
                 self.create_user(user, 'admin123')
@@ -270,3 +275,26 @@ class Store:
                 self.put_item(kind, data)
             for key, value in META.items():
                 self.set_meta(key, value)
+            day_ms = 24 * 3600 * 1000
+            today = int(time.time() * 1000) // day_ms * day_ms
+            for days_ago, count in enumerate(reversed(TREND_COUNTS)):
+                ts = today - days_ago * day_ms + 3600 * 1000
+                for _ in range(count):
+                    self.conn.execute(
+                        'INSERT INTO interactions(user_id, question, reply, created_at) VALUES(?,?,?,?)',
+                        ('seed', '演示交互', '演示回复', ts),
+                    )
+            self.conn.commit()
+
+    def daily_interaction_counts(self, days=7):
+        day_ms = 24 * 3600 * 1000
+        today = int(time.time() * 1000) // day_ms * day_ms
+        rows = self.conn.execute(
+            'SELECT created_at FROM interactions WHERE created_at >= ?', (today - (days - 1) * day_ms,)
+        ).fetchall()
+        counts = [0] * days
+        for row in rows:
+            index = days - 1 - (today - row['created_at']) // day_ms
+            if 0 <= index < days:
+                counts[index] += 1
+        return counts
