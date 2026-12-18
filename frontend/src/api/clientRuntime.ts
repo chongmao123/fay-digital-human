@@ -1,0 +1,100 @@
+import { http, USE_MOCK } from './http';
+import { mockQaPairs, mockResources } from './mockData';
+import type { WeatherInfo } from '@/types/client';
+import type { DigitalHumanConfig, ResourceItem } from '@/types/digitalHuman';
+
+export interface DialogueReplyResult {
+  replyText: string;
+  matchedResources: ResourceItem[];
+  source: 'knowledge_base' | 'llm';
+}
+
+export const clientRuntimeApi = {
+  async checkHotUpdate(): Promise<{ hasUpdate: boolean; latestVersion: string; files: string[] }> {
+    if (USE_MOCK) {
+      return {
+        hasUpdate: true,
+        latestVersion: '1.2.0',
+        files: ['avatar_teacher_v1.2.pak', 'scene_exhibition_hall.pak', 'client_hotfix_1.2.0.zip'],
+      };
+    }
+    return http.get('/client/hot-update');
+  },
+
+  async fetchWeather(): Promise<WeatherInfo> {
+    if (USE_MOCK) {
+      if (!navigator.onLine) {
+        throw new Error('offline');
+      }
+      return {
+        city: '北京',
+        temperature: '6°C',
+        condition: '晴',
+        icon: 'sunny',
+        updatedAt: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+      };
+    }
+    return http.get('/client/weather');
+  },
+
+  /**
+   * 对应技术方案 4.3.1.1 & 4.4：
+   * - 优先检索关联知识库
+   * - 回复内容限制 <= 200 字
+   * - 匹配后台资源关键词以关联显示资源
+   */
+  async sendDialogueMessage(params: {
+    question: string;
+    digitalHuman: DigitalHumanConfig;
+    history: Array<{ role: 'user' | 'assistant'; content: string }>;
+  }): Promise<DialogueReplyResult> {
+    if (USE_MOCK) {
+      await new Promise((r) => setTimeout(r, 700));
+      const q = params.question.trim();
+
+      // 1. 优先匹配关联问答知识库
+      const matchedQa = mockQaPairs.find(
+        (item) =>
+          params.digitalHuman.knowledgeBaseIds.includes(item.kbId) &&
+          (q.includes(item.question.slice(0, 4)) || item.question.includes(q)),
+      );
+
+      let replyText = '';
+      let source: 'knowledge_base' | 'llm' = 'llm';
+
+      if (matchedQa) {
+        replyText = matchedQa.answer;
+        source = 'knowledge_base';
+      } else if (q.includes('展厅') || q.includes('宣传')) {
+        replyText = '为您检索到企业智慧展厅相关介绍。琥珀AI数字人支持3D形象驱动、实时语音交互与多模态资源联动展示。';
+      } else if (q.includes('白皮书') || q.includes('架构') || q.includes('技术')) {
+        replyText = '琥珀AI数字人采用ASR流式识别、LLM流式推理、云端TTS语音合成与实时唇形同步技术，实现自然流畅的交互体验。';
+      } else if (q.includes('一体机') || q.includes('模型') || q.includes('3D')) {
+        replyText = '我们为您准备了智能交互一体机3D结构模型，您可以打开查看并360度旋转缩放细节。';
+      } else {
+        const recentRounds = params.history.slice(-6).length / 2;
+        replyText = `您好！我是${params.digitalHuman.name}。针对您提到的“${q.slice(0, 24)}”，我已经结合上下文（当前保持${Math.min(3, Math.floor(recentRounds) + 1)}轮）为您整理了解答：您可以通过语音指令或点击菜单栏快速体验对话、讲解与资源展示功能。`;
+      }
+
+      // 4.4 第5条：数字人回答字数限制不超过200字
+      if (replyText.length > 200) {
+        replyText = `${replyText.slice(0, 197)}...`;
+      }
+
+      // 4.3.1.1：匹配后台资源关键词
+      const matchedResources = mockResources.filter(
+        (res) =>
+          res.status === 'enabled' &&
+          res.keywords.some((kw) => q.includes(kw) || replyText.includes(kw)),
+      );
+
+      return { replyText, matchedResources, source };
+    }
+
+    return http.post('/client/chat', {
+      digitalHumanId: params.digitalHuman.id,
+      question: params.question,
+      history: params.history.slice(-6),
+    });
+  },
+};
