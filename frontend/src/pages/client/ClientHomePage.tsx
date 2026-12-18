@@ -18,7 +18,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import type { ClientModule, ClientSettings } from '@/types/client';
 import type { ResourceItem } from '@/types/digitalHuman';
 import { clearClientCredential, loadClientSettings, saveClientSettings } from '@/utils/storage';
-import { DigitalHumanStage3D } from '@/components/DigitalHumanStage3D';
+import { UEStreamStage } from '@/components/UEStreamStage';
 import { DateWeatherWidget } from '@/components/client/DateWeatherWidget';
 import { ClientSettingsModal } from '@/components/client/ClientSettingsModal';
 import { DialoguePanel } from '@/components/client/DialoguePanel';
@@ -57,7 +57,6 @@ export const ClientHomePage: React.FC = () => {
     queryKey: ['digitalHumans'],
     queryFn: digitalHumanApi.list,
   });
-  const { data: avatars = [] } = useQuery({ queryKey: ['avatars'], queryFn: assetsApi.listAvatars });
   const { data: backgrounds = [] } = useQuery({
     queryKey: ['backgrounds'],
     queryFn: assetsApi.listBackgrounds,
@@ -73,10 +72,6 @@ export const ClientHomePage: React.FC = () => {
     return enabled.find((d) => d.id === settings.selectedDigitalHumanId) ?? enabled[0];
   }, [digitalHumans, settings.selectedDigitalHumanId]);
 
-  const currentAvatar = useMemo(
-    () => avatars.find((a) => a.id === currentDigitalHuman?.avatarId),
-    [avatars, currentDigitalHuman],
-  );
   const currentBackground = useMemo(
     () => backgrounds.find((b) => b.id === currentDigitalHuman?.backgroundId),
     [backgrounds, currentDigitalHuman],
@@ -209,7 +204,7 @@ export const ClientHomePage: React.FC = () => {
         </div>
       </header>
 
-      {/* 全屏 3D 数字人渲染层 */}
+      {/* UE 数字人实时像素流画面 */}
       <div
         style={{
           position: 'absolute',
@@ -218,12 +213,7 @@ export const ClientHomePage: React.FC = () => {
           transition: 'padding-right 0.3s ease',
         }}
       >
-        <DigitalHumanStage3D
-          animationState={dialogue.mode === 'lecture' ? 'explaining' : dialogue.state}
-          isSpeaking={dialogue.isSpeaking}
-          avatarRole={currentAvatar?.presetRole || currentAvatar?.name}
-          sceneName={currentBackground?.name}
-        />
+        <UEStreamStage />
       </div>
 
       {/* 左上角：日期与天气 */}
