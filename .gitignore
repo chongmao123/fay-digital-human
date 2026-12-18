@@ -39,3 +39,20 @@ __pycache__/
 !.vscode/extensions.json
 .DS_Store
 Thumbs.db
+
+# ── Fay 后端专用 ─────────────────────────────────────
+# 含真实 API Key / 密钥，请勿提交；模板见 backend/fay/system.conf.example
+backend/fay/system.conf
+backend/fay/.env
+
+# 运行时产物与模型权重
+backend/fay/logs/
+backend/fay/cache_data/
+backend/fay/models/
+backend/fay/samples/
+backend/fay/memory/*/
+backend/fay/*.db
+backend/fay/*.sqlite3
+
+# 第三方二进制（体积约 273MB，按需自行下载）
+backend/fay/test/ovr_lipsync/
