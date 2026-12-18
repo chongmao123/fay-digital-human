@@ -17,6 +17,7 @@ coverage/
 
 # Python
 __pycache__/
+.vite-tmp/
 *.pyc
 *.pyo
 .mypy_cache/
