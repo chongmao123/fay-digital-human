@@ -215,7 +215,7 @@ export const ClientHomePage: React.FC = () => {
           position: 'absolute',
           inset: '62px 0 0 0',
           paddingRight: menuCollapsed ? 0 : 'min(440px, 38vw)',
-          transition: 'padding-right 0.3s ease',
+          transition: 'padding-right 360ms cubic-bezier(.22,1,.36,1)',
         }}
       >
         <DigitalHumanStage3D
@@ -245,15 +245,6 @@ export const ClientHomePage: React.FC = () => {
           <Link to="/client/resources"><Button>资源页</Button></Link>
           <Link to="/client/agents"><Button>智能体页</Button></Link>
           <Link to="/client/rules"><Button>规则说明</Button></Link>
-          {menuCollapsed && (
-            <Button
-              type="primary"
-              icon={<MenuUnfoldOutlined />}
-              onClick={() => setMenuCollapsed(false)}
-            >
-              展开菜单
-            </Button>
-          )}
           <Link to="/client/settings"><Button icon={<SettingOutlined />}>设置页</Button></Link>
           <Button icon={<SettingOutlined />} onClick={() => setSettingsOpen(true)}>快速设置</Button>
         </Space>
@@ -283,28 +274,22 @@ export const ClientHomePage: React.FC = () => {
         </div>
       )}
 
-      {/* 右侧交互菜单栏 */}
-      {!menuCollapsed && (
-        <div
-          style={{
-            position: 'absolute',
-            top: 72,
-            right: 20,
-            bottom: 20,
-            width: 'min(420px, 36vw)',
-            minWidth: 320,
-            zIndex: 25,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 12,
-            padding: 16,
-            borderRadius: 16,
-            background: '#FFFFFF',
-            backdropFilter: 'none',
-            border: '1px solid #E2E7EE',
-            color: '#0A0C10',
-          }}
-        >
+      {/* 收起后固定在右侧的展开把手 */}
+      <button
+        type="button"
+        className={`hp-panel-reopen${menuCollapsed ? ' is-visible' : ''}`}
+        onClick={() => setMenuCollapsed(false)}
+        aria-label="展开交互面板"
+        title="展开交互面板"
+      >
+        <MenuUnfoldOutlined />
+        <span>展开面板</span>
+      </button>
+
+      {/* 右侧交互菜单栏（常驻渲染，用 class 控制滑入滑出） */}
+      <div
+        className={`hp-workbench-panel${menuCollapsed ? ' is-collapsed' : ''}`}
+      >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography.Text strong style={{ color: '#0A0C10', fontSize: 15 }}>
               智能交互工作台
@@ -364,7 +349,6 @@ export const ClientHomePage: React.FC = () => {
             )}
           </div>
         </div>
-      )}
 
       <ClientSettingsModal
         open={settingsOpen}

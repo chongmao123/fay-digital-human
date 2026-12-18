@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { RobotOutlined, SendOutlined } from '@ant-design/icons';
-import { Button, Card, Empty, Input, Space, Tag, Typography } from 'antd';
+import { RobotOutlined } from '@ant-design/icons';
+import { Button, Card, Empty, Space, Tag, Typography } from 'antd';
 import type { AgentItem } from '@/types/digitalHuman';
+import { ChatComposer } from './ChatComposer';
 
 interface AgentShowcasePanelProps {
   agents: AgentItem[];
@@ -68,17 +69,12 @@ export const AgentShowcasePanel: React.FC<AgentShowcasePanelProps> = ({ agents, 
           ))}
         </div>
 
-        <Space.Compact>
-          <Input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onPressEnter={sendMessage}
-            placeholder={`向 ${selected.name} 提问...`}
-          />
-          <Button type="primary" icon={<SendOutlined />} onClick={sendMessage}>
-            发送
-          </Button>
-        </Space.Compact>
+        <ChatComposer
+          value={input}
+          onChange={setInput}
+          onSend={sendMessage}
+          placeholder={`向 ${selected.name} 提问...`}
+        />
       </div>
     );
   }

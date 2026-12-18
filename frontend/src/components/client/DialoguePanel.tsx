@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AudioOutlined, SendOutlined, SoundOutlined, StopOutlined } from '@ant-design/icons';
-import { Alert, Button, Input, Space, Tag, Typography } from 'antd';
+import { AudioOutlined, SoundOutlined, StopOutlined } from '@ant-design/icons';
+import { Alert, Button, Space, Tag, Typography } from 'antd';
+import { ChatComposer } from './ChatComposer';
 import type { ChatMessage, DialogueMode, DialogueState } from '@/types/client';
 import type { DigitalHumanConfig, ResourceItem } from '@/types/digitalHuman';
 
@@ -99,71 +100,77 @@ export const DialoguePanel: React.FC<DialoguePanelProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 10 }}>
-      {/* 状态条与操作提示（4.6.1 & 4.6.2） */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 8,
-        }}
-      >
-        <Space>
-          <Tag color={mode === 'lecture' ? 'purple' : STATE_LABEL[state].color}>
-            {mode === 'lecture' ? '讲解模式循环中' : STATE_LABEL[state].text}
-          </Tag>
-          {state === 'listening' && mode === 'dialogue' && (
-            <Typography.Text style={{ color: '#0A0C10', fontSize: 12 }}>
-              剩余聆听 {listeningLeftSec}s
-            </Typography.Text>
-          )}
-        </Space>
+      {/* 待机态：单一醒目的唤醒入口，用造型与光晕强调而非放大字号 */}
+      {mode === 'dialogue' && state === 'idle' ? (
+        <button type="button" className="hp-wake-cta" onClick={onWake}>
+          <span className="hp-wake-cta-icon"><AudioOutlined /></span>
+          <span className="hp-wake-cta-label">
+            <b>唤醒对话</b>
+            <small>或说「{wakeHint}」开始</small>
+          </span>
+        </button>
+      ) : (
+        <>
+          {/* 状态条与操作提示（4.6.1 & 4.6.2） */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 8,
+            }}
+          >
+            <Space>
+              <Tag color={mode === 'lecture' ? 'purple' : STATE_LABEL[state].color}>
+                {mode === 'lecture' ? '讲解模式循环中' : STATE_LABEL[state].text}
+              </Tag>
+              {state === 'listening' && mode === 'dialogue' && (
+                <Typography.Text style={{ color: '#0A0C10', fontSize: 12 }}>
+                  剩余聆听 {listeningLeftSec}s
+                </Typography.Text>
+              )}
+            </Space>
 
-        <Space size="small">
-          {state === 'idle' && (
-            <Button size="small" type="primary" onClick={onWake}>
-              唤醒对话
-            </Button>
-          )}
-          {digitalHuman.lectureMode.enabled && mode === 'dialogue' && state === 'listening' && (
-            <Button size="small" icon={<SoundOutlined />} onClick={onStartLecture}>
-              进入讲解模式
-            </Button>
-          )}
-          {(state !== 'idle' || mode === 'lecture') && (
-            <Button size="small" danger icon={<StopOutlined />} onClick={onInterrupt}>
-              {mode === 'lecture' ? `结束讲解 (${lectureClose})` : `打断 (${interruptHint})`}
-            </Button>
-          )}
-        </Space>
-      </div>
+            <Space size="small">
+              {digitalHuman.lectureMode.enabled && mode === 'dialogue' && state === 'listening' && (
+                <Button size="small" icon={<SoundOutlined />} onClick={onStartLecture}>
+                  进入讲解模式
+                </Button>
+              )}
+              {(state !== 'idle' || mode === 'lecture') && (
+                <Button size="small" danger icon={<StopOutlined />} onClick={onInterrupt}>
+                  {mode === 'lecture' ? `结束讲解 (${lectureClose})` : `打断 (${interruptHint})`}
+                </Button>
+              )}
+            </Space>
+          </div>
 
-      {/* 动态操作提示 */}
-      <Alert
-        type="info"
-        showIcon={false}
-        style={{
-          background: '#F6F8FB',
-          border: '1px solid #C6D1F6',
-          color: '#e2e8f0',
-          padding: '6px 12px',
-          fontSize: 12,
-        }}
-        message={
-          mode === 'lecture'
-            ? `讲解模式进行中：说『${lectureClose}』结束讲解，返回聆听状态`
-            : state === 'idle'
-              ? `待机提示：说『${wakeHint}』唤醒数字人`
-              : state === 'listening'
-                ? `请说出您的问题，我会尽力为您解答 ｜ 说『${interruptHint}』返回待机${
-                    digitalHuman.lectureMode.enabled ? ` ｜ 说『${lectureTrigger}』进入讲解模式` : ''
-                  }`
-                : state === 'thinking'
-                  ? `${waitHint}（说『${interruptHint}』打断思考）`
-                  : `数字人正在播报回复（说『${interruptHint}』可随时打断）`
-        }
-      />
+          {/* 动态操作提示 */}
+          <Alert
+            type="info"
+            showIcon={false}
+            style={{
+              background: '#F6F8FB',
+              border: '1px solid #C6D1F6',
+              color: '#0A0C10',
+              padding: '6px 12px',
+              fontSize: 12,
+            }}
+            message={
+              mode === 'lecture'
+                ? `讲解模式进行中：说『${lectureClose}』结束讲解，返回聆听状态`
+                : state === 'listening'
+                  ? `请说出您的问题，我会尽力为您解答 ｜ 说『${interruptHint}』返回待机${
+                      digitalHuman.lectureMode.enabled ? ` ｜ 说『${lectureTrigger}』进入讲解模式` : ''
+                    }`
+                  : state === 'thinking'
+                    ? `${waitHint}（说『${interruptHint}』打断思考）`
+                    : `数字人正在播报回复（说『${interruptHint}』可随时打断）`
+            }
+          />
+        </>
+      )}
 
       {/* 聊天消息记录（4.4 第7条(4)(5)：最多保留100条，“当前对话已结束”） */}
       <div
@@ -211,8 +218,8 @@ export const DialoguePanel: React.FC<DialoguePanelProps> = ({
                 maxWidth: '88%',
                 padding: '9px 13px',
                 borderRadius: 12,
-                background: isUser ? '#2563eb' : 'rgba(30, 41, 59, 0.9)',
-                color: '#0A0C10',
+                background: isUser ? '#2246D8' : '#EBEFF5',
+                color: isUser ? '#FFFFFF' : '#0A0C10',
                 fontSize: 13,
                 lineHeight: 1.55,
               }}
@@ -252,25 +259,17 @@ export const DialoguePanel: React.FC<DialoguePanelProps> = ({
         <div ref={listEndRef} />
       </div>
 
-      {/* 输入与语音模拟区 */}
-      <Space.Compact style={{ width: '100%' }}>
-        <Button
-          icon={<AudioOutlined />}
-          type={isRecordingVoice ? 'primary' : 'default'}
-          danger={isRecordingVoice}
-          onClick={toggleVoiceRecognize}
-          title="浏览器语音识别（不支持时填充唤醒词）"
-        />
-        <Input
-          value={inputText}
-          onChange={(e) => setInputText(e.target.value)}
-          onPressEnter={handleSubmit}
-          placeholder={`输入提问、唤醒词(${wakeHint})或语音指令(如: 打开资源展示)`}
-        />
-        <Button type="primary" icon={<SendOutlined />} onClick={handleSubmit}>
-          发送
-        </Button>
-      </Space.Compact>
+      {/* 输入与语音模拟区：统一对话输入组件 */}
+      <ChatComposer
+        value={inputText}
+        onChange={setInputText}
+        onSend={handleSubmit}
+        placeholder={`输入提问、唤醒词(${wakeHint})或语音指令(如: 打开资源展示)`}
+        showVoice
+        recording={isRecordingVoice}
+        onVoice={toggleVoiceRecognize}
+        voiceTitle="浏览器语音识别（不支持时填充唤醒词）"
+      />
     </div>
   );
 };
