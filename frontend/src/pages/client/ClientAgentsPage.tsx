@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, Empty, Input, Modal, Space, Typography } from 'antd';
+import { Card, Empty, Modal, Typography } from 'antd';
 import { agentsApi } from '@/api/agents';
 import { ClientPageShell } from '@/components/client/ClientPageShell';
+import { ChatComposer } from '@/components/client/ChatComposer';
 import type { AgentItem } from '@/types/digitalHuman';
 
 interface AgentChat {
@@ -91,10 +92,12 @@ export const ClientAgentsPage: React.FC = () => {
                 </div>
               ))}
             </div>
-            <Space.Compact style={{ width: '100%' }}>
-              <Input value={input} onChange={(e) => setInput(e.target.value)} onPressEnter={send} placeholder="输入问题，回车发送" />
-              <Button type="primary" onClick={send}>发送</Button>
-            </Space.Compact>
+            <ChatComposer
+              value={input}
+              onChange={setInput}
+              onSend={send}
+              placeholder="输入问题，回车发送"
+            />
           </div>
         )}
       </Modal>
