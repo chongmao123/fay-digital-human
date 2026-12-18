@@ -1,0 +1,227 @@
+# -*- coding: utf-8 -*-
+"""前端契约兼容路由：/api/auth/* 与 /api/users*。"""
+import json
+import sqlite3
+import time
+from functools import wraps
+
+from flask import Blueprint, current_app, g, jsonify, request
+
+from .store import Store, verify_password
+
+bp = Blueprint('amber_api', __name__, url_prefix='/api')
+
+PERMISSION_KEYS = {
+    'digital_human', 'avatar', 'background', 'voice', 'knowledge_doc', 'knowledge_qa',
+    'resource_video', 'resource_doc', 'resource_3d', 'agent',
+}
+
+
+def _store():
+    return current_app.extensions['amber_store']
+
+
+def _error(status, message):
+    return jsonify({'code': status, 'message': message}), status
+
+
+def _bearer_token():
+    header = request.headers.get('Authorization', '')
+    return header[7:].strip() if header.startswith('Bearer ') else ''
+
+
+def _current_user():
+    return _store().session_user(_bearer_token())
+
+
+def require_auth(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        user = _current_user()
+        if user is None:
+            return _error(401, '未授权')
+        g.amber_user = user
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+def require_admin(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        user = _current_user()
+        if user is None:
+            return _error(401, '未授权')
+        if user['role'] != 'admin':
+            return _error(403, '拒绝访问')
+        g.amber_user = user
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+# shortcut: 单进程内存限流；多实例部署需换成共享存储（Redis 等）。
+_LOGIN_ATTEMPTS = {}
+_MAX_ATTEMPTS = 10
+_WINDOW_SEC = 15 * 60
+
+
+def _rate_limited(account):
+    now = time.time()
+    attempts = [t for t in _LOGIN_ATTEMPTS.get(account, []) if now - t < _WINDOW_SEC]
+    _LOGIN_ATTEMPTS[account] = attempts
+    return len(attempts) >= _MAX_ATTEMPTS
+
+
+def _record_failure(account):
+    _LOGIN_ATTEMPTS.setdefault(account, []).append(time.time())
+
+
+def _clear_failures(account):
+    _LOGIN_ATTEMPTS.pop(account, None)
+
+
+@bp.post('/auth/login')
+def login():
+    data = request.get_json(silent=True) or {}
+    account = data.get('account')
+    password = data.get('password')
+    account = account.strip() if isinstance(account, str) else ''
+    if not account or not isinstance(password, str) or not password:
+        return _error(400, '账号和密码不能为空')
+    if _rate_limited(account):
+        return _error(429, '尝试次数过多，请稍后再试')
+
+    user = _store().find_user(account)
+    if user is None or not verify_password(user['password_hash'], password):
+        _record_failure(account)
+        return _error(401, '账号或密码错误')
+    if user['status'] != 'enabled':
+        return _error(403, '当前账号已被禁用，请联系管理员')
+    _clear_failures(account)
+
+    remember = bool(data.get('remember30Days'))
+    ttl_ms = (30 * 24 * 3600 * 1000) if remember else (12 * 3600 * 1000)
+    token = _store().create_session(user['id'], ttl_ms, remember)
+    return jsonify({
+        'token': token,
+        'user': Store.public_user(user),
+        'expiresAt': int(time.time() * 1000 + ttl_ms),
+        'remember30Days': remember,
+    })
+
+
+@bp.get('/auth/me')
+@require_auth
+def auth_me():
+    return jsonify(Store.public_user(g.amber_user))
+
+
+@bp.post('/auth/logout')
+@require_auth
+def auth_logout():
+    _store().delete_session(_bearer_token())
+    return jsonify({'result': 'successful'})
+
+
+@bp.get('/users')
+@require_admin
+def list_users():
+    return jsonify([Store.public_user(row) for row in _store().list_users()])
+
+
+def _validate_user_payload(data, require_account=False, require_password=False):
+    if not isinstance(data, dict):
+        return '请求格式错误'
+    if 'account' in data and (not isinstance(data['account'], str) or not data['account'].strip()):
+        return '账号不能为空'
+    if require_account and 'account' not in data:
+        return '账号不能为空'
+    if 'username' in data and (not isinstance(data['username'], str) or not data['username'].strip()):
+        return '用户名不能为空'
+    if require_password and (not isinstance(data.get('password'), str) or not data['password']):
+        return '密码不能为空'
+    if 'password' in data and (not isinstance(data['password'], str) or not data['password']):
+        return '密码不能为空'
+    if 'role' in data and data['role'] not in ('admin', 'user'):
+        return '角色不合法'
+    if 'status' in data and data['status'] not in ('enabled', 'disabled'):
+        return '状态不合法'
+    if 'permissions' in data:
+        perms = data['permissions']
+        if not isinstance(perms, list) or any(p not in PERMISSION_KEYS for p in perms):
+            return '权限项不合法'
+    for key in ('weatherCityCode', 'weatherApiKey'):
+        if key in data and data[key] is not None and not isinstance(data[key], str):
+            return f'{key} 不合法'
+    return None
+
+
+@bp.post('/users')
+@require_admin
+def create_user():
+    data = request.get_json(silent=True) or {}
+    invalid = _validate_user_payload(data, require_account=True, require_password=True)
+    if invalid:
+        return _error(400, invalid)
+    if 'username' not in data:
+        return _error(400, '用户名不能为空')
+    fields = {
+        'account': data['account'].strip(),
+        'username': data['username'].strip(),
+        'role': data.get('role', 'user'),
+        'permissions': data.get('permissions', []),
+        'status': data.get('status', 'enabled'),
+        'weatherCityCode': data.get('weatherCityCode'),
+        'weatherApiKey': data.get('weatherApiKey'),
+        'createdAt': time.strftime('%Y-%m-%d %H:%M:%S'),
+    }
+    try:
+        created = _store().create_user(fields, data['password'])
+    except sqlite3.IntegrityError:
+        return _error(400, '账号已存在')
+    return jsonify(Store.public_user(created))
+
+
+@bp.put('/users/<user_id>')
+@require_admin
+def update_user(user_id):
+    if _store().get_user(user_id) is None:
+        return _error(404, '用户不存在')
+    data = request.get_json(silent=True) or {}
+    invalid = _validate_user_payload(data)
+    if invalid:
+        return _error(400, invalid)
+    fields = {key: data[key] for key in (
+        'account', 'username', 'role', 'permissions', 'status', 'weatherCityCode', 'weatherApiKey'
+    ) if key in data}
+    if 'account' in fields:
+        fields['account'] = fields['account'].strip()
+    if 'username' in fields:
+        fields['username'] = fields['username'].strip()
+    try:
+        updated = _store().update_user(user_id, fields, data.get('password'))
+    except sqlite3.IntegrityError:
+        return _error(400, '账号已存在')
+    return jsonify(Store.public_user(updated))
+
+
+@bp.patch('/users/<user_id>/status')
+@require_admin
+def toggle_user_status(user_id):
+    if _store().get_user(user_id) is None:
+        return _error(404, '用户不存在')
+    data = request.get_json(silent=True) or {}
+    status = data.get('status')
+    if status not in ('enabled', 'disabled'):
+        return _error(400, '状态不合法')
+    _store().set_user_status(user_id, status)
+    if status == 'disabled':
+        _store().delete_all_sessions_for_user(user_id)
+    return jsonify({'result': 'successful'})
+
+
+@bp.delete('/users/<user_id>')
+@require_admin
+def delete_user(user_id):
+    if not _store().delete_user(user_id):
+        return _error(404, '用户不存在')
+    return jsonify({'result': 'successful'})
