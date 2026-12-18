@@ -30,8 +30,8 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       host: true,
-      // 静态模型/贴图体积大且常被编辑器占用，忽略它们可避免 Windows 上 EBUSY watcher 崩溃。
-      watch: { ignored: ['**/public/models/**'] },
+      // 静态模型/贴图体积大且常被编辑器占用；编辑器原子保存的临时目录也会触发 EBUSY。
+      watch: { ignored: ['**/public/models/**', '**/.*.tmpdir/**'] },
       proxy: {
         '/api': {
           target: backendOrigin,
