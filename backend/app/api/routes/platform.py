@@ -13,8 +13,10 @@ from typing import Any
 from fastapi import APIRouter, Body, Header, HTTPException, Request
 
 from app.core.store import store
+from app.core.teacher_profiles import research_zh, room_zh, summary_zh, title_zh
 from app.db.engine import AsyncSessionLocal
 from app.mcp.teacher_tools import _smart_search
+from app.models.teacher import Teacher
 from app.repositories.teacher_repository import TeacherRepository
 
 router = APIRouter(tags=["platform"])
@@ -387,6 +389,59 @@ async def weather() -> dict[str, Any]:
     }
 
 
+def _teacher_single_answer(t: Teacher, question: str) -> str:
+    """针对「某一位老师」按问题意图组织中文回答。"""
+    name = t.name
+    title = title_zh(name, t.title)
+    research = research_zh(name, t.research, t.summary)
+    room = room_zh(name, t.room)
+    email = t.email or "暂未公开"
+    q = question
+
+    if "邮箱" in q or "email" in q.lower() or "邮件" in q:
+        return f"{name}（{title}）的邮箱是：{email}。"
+    if "办公室" in q or "在哪" in q or "地址" in q:
+        return f"{name}（{title}）的办公室在{room}。"
+    if "研究方向" in q or "研究什么" in q or "研究领域" in q or "做什么研究" in q:
+        return f"{name}（{title}）的研究方向是：{research}。"
+    if "职务" in q or "职位" in q or "担任" in q:
+        return f"{name}（{title}）：{summary_zh(name) or title}。"
+    summary = summary_zh(name)
+    head = f"{name}，{title}" + (f"，{summary}" if summary else "") + "。"
+    return f"{head}研究方向：{research}。邮箱：{email}，办公室：{room}。"
+
+
+def _teacher_list_answer(teachers: list[Teacher], question: str) -> str:
+    """多位老师时输出精简名单，超过 200 字时截断并加「等」。"""
+    if "副教授" in question:
+        teachers = [t for t in teachers if t.title == "Associate Professor"]
+    elif "教授" in question:
+        teachers = [t for t in teachers if t.title == "Professor"]
+    elif "讲师" in question:
+        teachers = [t for t in teachers if t.title == "Lecturer"]
+    if not teachers:
+        return "没有找到符合条件的老师。"
+
+    parts = [
+        f"{t.name}（{title_zh(t.name, t.title)}，{research_zh(t.name, t.research, t.summary)}）"
+        for t in teachers
+    ]
+    prefix = "为您找到以下老师："
+    text = prefix + "；".join(parts) + "。"
+    if len(text) > 200:
+        budget = 200 - len("等。")
+        selected: list[str] = []
+        used = len(prefix)
+        for part in parts:
+            add = len(part) + (1 if selected else 0)
+            if used + add > budget:
+                break
+            selected.append(part)
+            used += add
+        text = prefix + "；".join(selected) + "等。"
+    return text
+
+
 @router.post("/client/chat", summary="数字人对话（接教师数据库）")
 async def client_chat(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     question = str(payload.get("question") or "").strip()
@@ -420,17 +475,19 @@ async def client_chat(payload: dict[str, Any] = Body(...)) -> dict[str, Any]:
     else:
         # 2) 教师数据库检索（复用 MCP 同一套中文关键词映射）
         async with AsyncSessionLocal() as session:
-            teachers = await _smart_search(TeacherRepository(session), question, 2)
+            teachers = await _smart_search(TeacherRepository(session), question, 10)
         if teachers:
-            lines = []
-            for t in teachers:
-                research = " ".join(str(t.research or t.summary or "").split())[:80]
-                lines.append(f"{t.name}（{t.title or '教师'}）：{research}")
-            reply_text = "根据教师数据库：" + "；".join(lines)
+            mentioned = [t for t in teachers if t.name and t.name in question]
+            if mentioned:
+                reply_text = _teacher_single_answer(mentioned[0], question)
+            else:
+                reply_text = _teacher_list_answer(teachers, question)
             source = "knowledge_base"
+        elif any(w in question for w in ("老师", "教师", "教授", "副教授", "讲师", "师资")):
+            reply_text = "教师数据库中没有找到匹配的老师，可以说老师姓名或研究方向，例如「介绍一下陈光喜老师」。"
         else:
             reply_text = (
-                f"您好，我是数字人。关于「{question[:24]}」，目前教师数据库中没有找到匹配的信息，"
+                f"您好，我是数字人。关于「{question[:24]}」，教师数据库里没有找到匹配信息，"
                 "您可以换个说法再问我。"
             )
 

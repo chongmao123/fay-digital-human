@@ -120,6 +120,13 @@ Fay 支持 MCP（SSE 传输）把外部服务注册成工具，本后端已内�
 数据存储：`app/data/store.json`（从开发前端的 `mockData.ts` 导出，增删改实时落盘；用户密码以 SHA-256 存储）。
 `/api/client/chat` 先匹配数字人绑定的问答知识库（`qaPairs`），再检索教师数据库 `teacher` 表（与 MCP 共用同一套中文关键词映射），返回 `{replyText, matchedResources, source}`，`replyText` 限制 200 字。
 
+教师原始资料为英文，`app/data/teacher_zh.json` 补充了中文职称/研究方向/办公室/简介（由 `app/core/teacher_profiles.py` 读取，MCP 工具也会用到）：
+- 问「邮箱 / 办公室 / 研究方向 / 职务」会按意图只回答对应信息；
+- 问「介绍一下某老师」会返回完整中文简介；
+- 问「有哪些教授 / 谁研究人工智能」会按职称过滤并列出名单，超 200 字时在分号处截断并加「等」。
+
+> 当前对话回复由后端按教师数据库内容组织（规则/模板），尚未接入大模型。接入 Fay 或 OpenAI 兼容的 LLM 后，可改为「检索 → LLM 生成回答」。
+
 ## 冒烟测试
 
 服务启动后：

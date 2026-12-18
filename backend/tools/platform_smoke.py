@@ -130,7 +130,29 @@ async def main() -> None:
         reply = r.json()
         show("POST /api/client/chat（介绍陈光喜）", reply)
         assert "陈光喜" in reply["replyText"], reply["replyText"]
+        assert "研究方向" in reply["replyText"], reply["replyText"]
+        assert "Professor" not in reply["replyText"], reply["replyText"]
 
+        # 按意图回答：邮箱 / 职称名单
+        r = await c.post(
+            BASE + "/api/client/chat",
+            headers=headers,
+            json={"digitalHumanId": dh_id, "question": "陈光喜老师的邮箱是什么", "history": []},
+        )
+        reply = r.json()
+        show("POST /api/client/chat（邮箱）", reply)
+        assert "chgx@guet.edu.cn" in reply["replyText"], reply["replyText"]
+
+        r = await c.post(
+            BASE + "/api/client/chat",
+            headers=headers,
+            json={"digitalHumanId": dh_id, "question": "学院有哪些教授", "history": []},
+        )
+        reply = r.json()
+        show("POST /api/client/chat（教授名单）", reply)
+        assert "陈光喜" in reply["replyText"] and "副教授" not in reply["replyText"], reply["replyText"]
+
+        # 智能体/对话回归：多老师名单
         r = await c.post(
             BASE + "/api/client/chat",
             headers=headers,

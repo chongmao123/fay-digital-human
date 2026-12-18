@@ -1,5 +1,6 @@
 """给数字人（Fay）调用的教师查询工具：直接查后端数据库。"""
 
+from app.core.teacher_profiles import research_zh, room_zh, title_zh
 from app.db.engine import AsyncSessionLocal
 from app.models.teacher import Teacher
 from app.repositories.teacher_repository import TeacherRepository
@@ -83,8 +84,8 @@ def _one_line(text: str | None, max_len: int = 200) -> str:
 
 def format_brief(t: Teacher) -> str:
     return (
-        f"- {t.name}（{t.title or '职称未知'}）｜邮箱：{t.email or '—'}"
-        f"｜办公室：{t.room or '—'}｜研究方向/简介：{_one_line(t.research or t.summary)}"
+        f"- {t.name}（{title_zh(t.name, t.title)}）｜邮箱：{t.email or '—'}"
+        f"｜办公室：{room_zh(t.name, t.room)}｜研究方向：{_one_line(research_zh(t.name, t.research, t.summary))}"
     )
 
 
@@ -92,16 +93,16 @@ def format_detail(t: Teacher) -> str:
     lines = [
         f"姓名：{t.name}",
         f"英文名：{t.en_name or '—'}",
-        f"职称：{t.title or '—'}",
+        f"职称：{title_zh(t.name, t.title)}",
         f"邮箱：{t.email or '—'}",
-        f"办公室：{t.room or '—'}",
+        f"办公室：{room_zh(t.name, t.room)}",
     ]
     if t.post:
         lines.append("职务：\n" + t.post)
     if t.experiences:
         lines.append("经历：\n" + t.experiences)
     if t.research:
-        lines.append("研究方向：\n" + t.research)
+        lines.append("研究方向：\n" + research_zh(t.name, t.research, t.summary))
     if t.summary:
         lines.append("简介：\n" + t.summary)
     return "\n".join(lines)

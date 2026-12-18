@@ -127,7 +127,7 @@
   "totalInteractions": 1280,
   "todayNewInteractions": 46
 }
-[CRUD] 新增 -> ver-1797556180552 9.9.9
+[CRUD] 新增 -> ver-1797556726980 9.9.9
 [CRUD] 改/状态/删 OK
 [KB] 问答增删 OK
 
@@ -143,14 +143,28 @@
 
 --- POST /api/client/chat（介绍陈光喜） ---
 {
-  "replyText": "根据教师数据库：陈光喜（Professor）：Professor Guangxi Chen's research focuses on intelligent educational software, a",
+  "replyText": "陈光喜，教授，人工智能学院院长，主持和参与多项国家级、省部级科研项目，在国内外期刊与会议发表多篇论文。研究方向：智能教育软件、自动推理、机器学习及其在教育中的应用。邮箱：chgx@guet.edu.cn，办公室：花江校区工程训练楼 211-2。",
+  "matchedResources": [],
+  "source": "knowledge_base"
+}
+
+--- POST /api/client/chat（邮箱） ---
+{
+  "replyText": "陈光喜（教授）的邮箱是：chgx@guet.edu.cn。",
+  "matchedResources": [],
+  "source": "knowledge_base"
+}
+
+--- POST /api/client/chat（教授名单） ---
+{
+  "replyText": "为您找到以下老师：陈光喜（教授，智能教育软件、自动推理、机器学习及其在教育中的应用）；阿哈迈德·恰达德（教授，医学图像分析、计算机视觉与深度学习，应用于智能诊断和图像分割）；丁数学（教授，机器学习、稀疏信号处理与盲源分离）；刘振丙（教授，模式识别、医学图像处理与智能计算）；莫尧尧（教授，智能信息处理与高校党建）。",
   "matchedResources": [],
   "source": "knowledge_base"
 }
 
 --- POST /api/client/chat（人工智能） ---
 {
-  "replyText": "根据教师数据库：陈光喜（Professor）：Professor Guangxi Chen's research focuses on intelligent educational software, a；阿哈迈德·恰达德（Professor）：Research interests include medical image analysis, computer vision and de...",
+  "replyText": "为您找到以下老师：陈光喜（教授，智能教育软件、自动推理、机器学习及其在教育中的应用）；阿哈迈德·恰达德（教授，医学图像分析、计算机视觉与深度学习，应用于智能诊断和图像分割）；丁数学（教授，机器学习、稀疏信号处理与盲源分离）；李伟（副教授，自然语言处理与知识图谱）；王军（副教授，强化学习与智能机器人）；张晓明（副教授，计算机视觉与工业缺陷检测）；陈玲（讲师，语音识别与多模态学习）等。",
   "matchedResources": [],
   "source": "knowledge_base"
 }
