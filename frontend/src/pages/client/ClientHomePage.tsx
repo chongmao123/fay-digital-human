@@ -18,7 +18,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import type { ClientModule, ClientSettings } from '@/types/client';
 import type { ResourceItem } from '@/types/digitalHuman';
 import { clearClientCredential, loadClientSettings, saveClientSettings } from '@/utils/storage';
-import { UEStreamStage } from '@/components/UEStreamStage';
+import { DigitalHumanStage3D } from '@/components/DigitalHumanStage3D';
 import { DateWeatherWidget } from '@/components/client/DateWeatherWidget';
 import { ClientSettingsModal } from '@/components/client/ClientSettingsModal';
 import { DialoguePanel } from '@/components/client/DialoguePanel';
@@ -204,7 +204,7 @@ export const ClientHomePage: React.FC = () => {
         </div>
       </header>
 
-      {/* UE 数字人实时像素流画面 */}
+      {/* 浏览器内渲染的 UE 数字人模型（含骨骼驱动的口型与眨眼） */}
       <div
         style={{
           position: 'absolute',
@@ -213,7 +213,12 @@ export const ClientHomePage: React.FC = () => {
           transition: 'padding-right 0.3s ease',
         }}
       >
-        <UEStreamStage />
+        <DigitalHumanStage3D
+          animationState={dialogue.mode === 'lecture' ? 'explaining' : dialogue.state}
+          isSpeaking={dialogue.isSpeaking}
+          avatarRole={currentDigitalHuman.name}
+          sceneName={currentBackground?.name}
+        />
       </div>
 
       {/* 左上角：日期与天气 */}

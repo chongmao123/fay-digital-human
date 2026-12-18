@@ -205,10 +205,14 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
     characterRoot.add(thinkHalo);
 
     // UE 导出的 Fay MetaHuman 模型；加载成功后隐藏程序化占位人形。
-    // shortcut: 导出的 glb 不含 morph target / 动画，口型仍由字幕与 TTS 表达。
+    // 直接用面部骨骼在浏览器里驱动眨眼与口型，无需 UE 窗口。
     const proceduralParts = [...characterRoot.children];
     const loadedModels: THREE.Object3D[] = [];
     let ueHeadBone: THREE.Object3D | null = null;
+    let jawBone: THREE.Object3D | null = null;
+    let mouthUpper: THREE.Object3D | null = null;
+    let mouthLower: THREE.Object3D | null = null;
+    const eyelidBones: THREE.Object3D[] = [];
     const loader = new GLTFLoader();
     const textureLoader = new THREE.TextureLoader();
     // glb 因 UE 材质烘焙崩溃而丢失贴图，这里按材质名重新挂回 UE 烘焙贴图。
@@ -229,6 +233,13 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
             if (!ueHeadBone && child.name.toLowerCase() === 'head') {
               ueHeadBone = child;
             }
+            if (!jawBone && child.name === 'FACIAL_C_Jaw') jawBone = child;
+            if (!mouthUpper && child.name === 'FACIAL_C_MouthUpper') mouthUpper = child;
+            if (!mouthLower && child.name === 'FACIAL_C_MouthLower') mouthLower = child;
+            if (child.name.startsWith('FACIAL_L_EyelidUpper') ||
+                child.name.startsWith('FACIAL_R_EyelidUpper')) {
+              eyelidBones.push(child);
+            }
             const mesh = child as THREE.Mesh;
             if (!mesh.isMesh) return;
             const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -239,7 +250,7 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
           });
           characterRoot.add(gltf.scene);
           loadedModels.push(gltf.scene);
-          if (loadedModels.length >= 2) {
+          if (loadedModels.length >= 4) {
             proceduralParts.forEach((part) => {
               part.visible = false;
             });
@@ -257,6 +268,8 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       if (name.includes('Teeth')) return '/models/textures/teeth_bc.jpg';
       return null;
     });
+    loadUeModel('/models/fay_suit.glb', () => '/models/textures/suit_diffuse.jpg');
+    loadUeModel('/models/fay_heels.glb', () => null);
 
     // 交互轨道控制（简易零依赖拖拽旋转+滚轮缩放）
     let isDragging = false;
@@ -378,10 +391,22 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       rightArmGroup.rotation.x = THREE.MathUtils.lerp(rightArmGroup.rotation.x, rightArmX, 0.1);
       headGroup.rotation.x = THREE.MathUtils.lerp(headGroup.rotation.x, headRotX, 0.1);
       headGroup.rotation.z = THREE.MathUtils.lerp(headGroup.rotation.z, headRotZ, 0.1);
-      if (loadedModels.length >= 2 && ueHeadBone) {
+      if (loadedModels.length >= 4 && ueHeadBone) {
         // 导入模型没有动画片段，用头骨做轻微姿态融合；幅度小于程序化人形以免夸张。
         ueHeadBone.rotation.x = THREE.MathUtils.lerp(ueHeadBone.rotation.x, headRotX * 0.35, 0.1);
         ueHeadBone.rotation.z = THREE.MathUtils.lerp(ueHeadBone.rotation.z, headRotZ * 0.35, 0.1);
+      }
+      if (loadedModels.length >= 4) {
+        // 眨眼：眼睑骨骼短促下压。
+        const blink = now < blinkEndTime ? 0.42 : 0;
+        eyelidBones.forEach((bone) => {
+          bone.rotation.x = THREE.MathUtils.lerp(bone.rotation.x, blink, 0.5);
+        });
+        // 口型：说话时下颌/上下唇随节奏开合，停说后回位。
+        const open = speaking ? 0.10 + Math.abs(Math.sin(elapsed * 15)) * 0.26 : 0;
+        if (jawBone) jawBone.rotation.x = THREE.MathUtils.lerp(jawBone.rotation.x, open, 0.35);
+        if (mouthUpper) mouthUpper.rotation.x = THREE.MathUtils.lerp(mouthUpper.rotation.x, -open * 0.35, 0.35);
+        if (mouthLower) mouthLower.rotation.x = THREE.MathUtils.lerp(mouthLower.rotation.x, open * 0.35, 0.35);
       }
       (thinkHalo.material as THREE.MeshBasicMaterial).opacity = THREE.MathUtils.lerp(
         (thinkHalo.material as THREE.MeshBasicMaterial).opacity,
@@ -426,3 +451,4 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
     />
   );
 };
+
