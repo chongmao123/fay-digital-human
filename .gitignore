@@ -53,6 +53,7 @@ backend/fay/samples/
 backend/fay/memory/*/
 backend/fay/*.db
 backend/fay/*.sqlite3
+backend/fay/amber_api.db
 
 # 第三方二进制（体积约 273MB，按需自行下载）
 backend/fay/test/ovr_lipsync/

@@ -268,9 +268,10 @@ class Store:
     # ---------- seed ----------
     def _ensure_seed(self):
         from .seed import ITEMS, META, TREND_COUNTS, USERS
+        # 演示账号初始口令与前端登录页快捷填充按钮保持一致；真实部署请首次登录后修改。
         if self.conn.execute('SELECT COUNT(*) AS n FROM users').fetchone()['n'] == 0:
             for user in USERS:
-                self.create_user(user, 'admin123')
+                self.create_user(user, '123456')
             for kind, data in ITEMS:
                 self.put_item(kind, data)
             for key, value in META.items():

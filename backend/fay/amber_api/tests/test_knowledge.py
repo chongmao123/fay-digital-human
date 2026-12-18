@@ -21,7 +21,7 @@ class KnowledgeApiTest(unittest.TestCase):
         self.app = create_app(db_path=os.path.join(self.tmp.name, 'amber.db'))
         self.app.config['TESTING'] = True
         self.client = self.app.test_client()
-        res = self.client.post('/api/auth/login', json={'account': 'admin', 'password': 'admin123'})
+        res = self.client.post('/api/auth/login', json={'account': 'admin', 'password': '123456'})
         self.headers = {'Authorization': 'Bearer ' + res.get_json()['token']}
 
     def tearDown(self):
@@ -107,3 +107,4 @@ class KnowledgeApiTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+

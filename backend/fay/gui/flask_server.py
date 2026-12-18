@@ -56,6 +56,14 @@ genagents_thread = None
 monitor_thread = None
 
 __app = Flask(__name__)
+# 前端契约兼容层：把 amber-digital-human-frontend 所需的 REST 接口挂到同一个 5000 端口。
+try:
+    from amber_api import register_amber_api
+    register_amber_api(__app)
+except Exception as _amber_exc:
+    # 兼容层故障不应阻止 Fay 原有服务启动。
+    print(f"[amber_api] 注册失败: {_amber_exc}")
+
 # 禁用 Flask 默认日志
 __app.logger.disabled = True
 log = logging.getLogger('werkzeug')

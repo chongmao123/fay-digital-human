@@ -21,12 +21,12 @@ class AuthApiTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def admin_headers(self):
-        res = self.client.post('/api/auth/login', json={'account': 'admin', 'password': 'admin123'})
+        res = self.client.post('/api/auth/login', json={'account': 'admin', 'password': '123456'})
         self.assertEqual(res.status_code, 200)
         return {'Authorization': 'Bearer ' + res.get_json()['token']}
 
     def test_admin_login_returns_session_without_password_hash(self):
-        res = self.client.post('/api/auth/login', json={'account': 'admin', 'password': 'admin123'})
+        res = self.client.post('/api/auth/login', json={'account': 'admin', 'password': '123456'})
         self.assertEqual(res.status_code, 200)
         body = res.get_json()
         self.assertTrue(body['token'])
@@ -52,7 +52,7 @@ class AuthApiTest(unittest.TestCase):
         store = Store(self.db_path)
         store.set_user_status('u-demo', 'disabled')
         store.close()
-        res = self.client.post('/api/auth/login', json={'account': 'teacher01', 'password': 'admin123'})
+        res = self.client.post('/api/auth/login', json={'account': 'teacher01', 'password': '123456'})
         self.assertEqual(res.status_code, 403)
 
     def test_me_requires_valid_token(self):
@@ -76,7 +76,7 @@ class AuthApiTest(unittest.TestCase):
         self.assertEqual(self.client.get('/api/auth/me', headers=headers).status_code, 401)
 
     def test_only_admin_can_list_users(self):
-        res = self.client.post('/api/auth/login', json={'account': 'teacher01', 'password': 'admin123'})
+        res = self.client.post('/api/auth/login', json={'account': 'teacher01', 'password': '123456'})
         user_headers = {'Authorization': 'Bearer ' + res.get_json()['token']}
         self.assertEqual(self.client.get('/api/users', headers=user_headers).status_code, 403)
         res = self.client.get('/api/users', headers=self.admin_headers())
@@ -127,3 +127,4 @@ class AuthApiTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
