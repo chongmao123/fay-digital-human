@@ -225,3 +225,96 @@ def delete_user(user_id):
     if not _store().delete_user(user_id):
         return _error(404, '用户不存在')
     return jsonify({'result': 'successful'})
+
+
+# ---------- 通用资源 CRUD（数字人 / 形象 / 背景 / 声音） ----------
+KIND_BY_ROUTE = {
+    'digital-humans': 'digital_human',
+    'avatars': 'avatar',
+    'backgrounds': 'background',
+    'voices': 'voice',
+}
+ID_PREFIX = {'digital_human': 'dh', 'avatar': 'av', 'background': 'bg', 'voice': 'vc',
+             'knowledge_base': 'kb', 'doc_file': 'df', 'qa_pair': 'qa',
+             'resource': 'res', 'agent': 'ag', 'client_version': 'ver'}
+
+
+def _require_kind(route):
+    kind = KIND_BY_ROUTE.get(route)
+    if kind is None:
+        return None, _error(404, '接口不存在')
+    return kind, None
+
+
+def _filtered_items(kind):
+    items = _store().list_items(kind)
+    for key, value in request.args.items():
+        items = [item for item in items if key not in item or str(item[key]) == value]
+    return items
+
+
+@bp.get('/<route>')
+@require_auth
+def list_items(route):
+    kind, err = _require_kind(route)
+    if err:
+        return err
+    return jsonify(_filtered_items(kind))
+
+
+@bp.post('/<route>')
+@require_auth
+def create_item(route):
+    kind, err = _require_kind(route)
+    if err:
+        return err
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get('name'), str) or not data['name'].strip():
+        return _error(400, 'name 不能为空')
+    item = dict(data)
+    item['id'] = ID_PREFIX[kind] + '-' + str(int(time.time() * 1000))
+    item.setdefault('status', 'enabled')
+    item.setdefault('createdAt', time.strftime('%Y-%m-%d %H:%M:%S'))
+    _store().put_item(kind, item)
+    return jsonify(item)
+
+
+@bp.put('/<route>/<item_id>')
+@require_auth
+def update_item(route, item_id):
+    kind, err = _require_kind(route)
+    if err:
+        return err
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _error(400, '请求格式错误')
+    patch = {key: value for key, value in data.items() if key not in ('id', 'createdAt')}
+    updated = _store().update_item(kind, item_id, patch)
+    if updated is None:
+        return _error(404, '资源不存在')
+    return jsonify(updated)
+
+
+@bp.patch('/<route>/<item_id>/status')
+@require_auth
+def toggle_item_status(route, item_id):
+    kind, err = _require_kind(route)
+    if err:
+        return err
+    if _store().get_item(kind, item_id) is None:
+        return _error(404, '资源不存在')
+    status = (request.get_json(silent=True) or {}).get('status')
+    if status not in ('enabled', 'disabled'):
+        return _error(400, '状态不合法')
+    return jsonify(_store().update_item(kind, item_id, {'status': status}))
+
+
+@bp.delete('/<route>/<item_id>')
+@require_auth
+def delete_item(route, item_id):
+    kind, err = _require_kind(route)
+    if err:
+        return err
+    if not _store().delete_item(kind, item_id):
+        return _error(404, '资源不存在')
+    return jsonify({'result': 'successful'})
