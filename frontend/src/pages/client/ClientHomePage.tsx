@@ -193,8 +193,8 @@ export const ClientHomePage: React.FC = () => {
           </span>
         </div>
         <div className="hp-row" style={{ justifyContent: 'center' }}>
-          <span className="hp-tag hp-tag--blue">Mock 联调</span>
-          <span>数字人显示区 · WebGL 占位底座</span>
+          <span className="hp-tag hp-tag--blue">3D 实时渲染</span>
+          <span>数字人显示区 · WebGL 实时渲染</span>
         </div>
         <div className="hp-client-top-right">
           <Link to="/client/resources"><Button size="small">资源</Button></Link>
@@ -216,6 +216,7 @@ export const ClientHomePage: React.FC = () => {
         <DigitalHumanStage3D
           animationState={dialogue.mode === 'lecture' ? 'explaining' : dialogue.state}
           isSpeaking={dialogue.isSpeaking}
+          speechCue={dialogue.speechCue}
           avatarRole={currentDigitalHuman.name}
           sceneName={currentBackground?.name}
         />

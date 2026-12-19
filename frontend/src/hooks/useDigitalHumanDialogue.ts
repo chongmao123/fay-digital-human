@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { clientRuntimeApi } from '@/api/clientRuntime';
-import type { ChatMessage, DialogueMode, DialogueState } from '@/types/client';
+import type { ChatMessage, DialogueMode, DialogueState, SpeechCue } from '@/types/client';
 import type { DigitalHumanConfig, ResourceItem } from '@/types/digitalHuman';
 import { mapApiErrorMessage, ApiRequestError } from '@/utils/errorMessages';
 import { segmentTextForTts } from '@/utils/ttsSegmenter';
@@ -30,6 +30,7 @@ export function useDigitalHumanDialogue({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [subtitleText, setSubtitleText] = useState('');
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [speechCue, setSpeechCue] = useState<SpeechCue | null>(null);
   const [listeningLeftSec, setListeningLeftSec] = useState(LISTENING_TIMEOUT_SEC);
   const [lastMatchedResources, setLastMatchedResources] = useState<ResourceItem[]>([]);
 
@@ -40,6 +41,7 @@ export function useDigitalHumanDialogue({
   const thinkTimerRef = useRef<number | null>(null);
   const idleExpireTimerRef = useRef<number | null>(null);
   const ttsAbortRef = useRef(false);
+  const speechSeqRef = useRef(0);
 
   stateRef.current = state;
   modeRef.current = mode;
@@ -58,6 +60,7 @@ export function useDigitalHumanDialogue({
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
+    setSpeechCue(null);
     setIsSpeaking(false);
   }, []);
 
@@ -103,9 +106,17 @@ export function useDigitalHumanDialogue({
 
       if (!('speechSynthesis' in window) || segments.length === 0) {
         setIsSpeaking(true);
+        speechSeqRef.current += 1;
+        setSpeechCue({
+          text,
+          startedAt: performance.now(),
+          rate: digitalHuman.speechRate ?? 1,
+          seq: speechSeqRef.current,
+        });
         const waitMs = Math.min(4000, Math.max(1200, text.length * 90));
         window.setTimeout(() => {
           if (!ttsAbortRef.current) {
+            setSpeechCue(null);
             setIsSpeaking(false);
             onAllDone?.();
           }
@@ -119,6 +130,13 @@ export function useDigitalHumanDialogue({
       for (const seg of segments) {
         if (ttsAbortRef.current) break;
         await new Promise<void>((resolve) => {
+          speechSeqRef.current += 1;
+          setSpeechCue({
+            text: seg,
+            startedAt: performance.now(),
+            rate: digitalHuman.speechRate ?? 1,
+            seq: speechSeqRef.current,
+          });
           const utter = new SpeechSynthesisUtterance(seg);
           utter.lang = 'zh-CN';
           utter.rate = digitalHuman.speechRate ?? 1.0;
@@ -131,6 +149,7 @@ export function useDigitalHumanDialogue({
       }
 
       if (!ttsAbortRef.current) {
+        setSpeechCue(null);
         setIsSpeaking(false);
         onAllDone?.();
       }
@@ -357,6 +376,7 @@ export function useDigitalHumanDialogue({
     messages,
     subtitleText,
     isSpeaking,
+    speechCue,
     listeningLeftSec,
     lastMatchedResources,
     wakeUp,
