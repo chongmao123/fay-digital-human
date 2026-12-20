@@ -56,89 +56,15 @@ function resolveRolePalette(avatarRole?: string) {
   return key ? ROLE_PALETTE[key] : ROLE_PALETTE['教育讲师'];
 }
 
-const MODEL_URLS = [
-  '/models/fay_body.glb',
-  '/models/fay_face.glb',
-  '/models/fay_suit.glb',
-  '/models/fay_heels.glb',
-  '/models/fay_hair.glb',
-];
-
-const TEXTURE_URLS = {
-  body: '/models/textures/body_bc.webp',
-  head: '/models/textures/head_bc.webp',
-  teeth: '/models/textures/teeth_bc.webp',
-  suit: '/models/textures/suit_diffuse.webp',
-  hairAlpha: '/models/textures/hair_alpha_1024.png',
-  eye: '/models/textures/eye_baked.webp',
-} as const;
-
-type TextureKey = keyof typeof TEXTURE_URLS;
-
-/** 这些面部附层在浏览器里没有贴图，白/透明叠层会显得发光，直接隐藏。 */
-const HIDDEN_FACE_MATERIALS = new Set([
-  'MI_Face_EyeShell',
-  'MI_Face_Eyelashes',
-  'MI_Face_EyelashesHiLODs',
-  'MI_Face_LacrimalFluid',
-  'M_Hide',
-]);
+const UNIFIED_MODEL_URL = '/models/unified.glb';
 
 /**
- * 身体与制服是两套独立蒙皮网格，躯干/大腿会从制服里顶出来。
- * 只隐藏被制服覆盖的区域（躯干、大腿、腋下内臂），保留完整手臂和小腿，
- * 这样袖口与手之间没有断缝。
+ * 完整 Fay_IDLE 会旋转手臂骨骼，制服蒙皮在 Three.js 里会撕成尖刺；
+ * 头颈由 DigitalHumanRig 按对话状态驱动，统一骨架本身不含面部骨骼。
+ * 因此只播放躯干等安全轨道，保留真实动画的呼吸微动。
  */
-function hideBodyFacesCoveredByOutfit(root: THREE.Object3D): void {
-  const keepPatterns = [
-    'lowerarm', 'wrist', 'hand', 'finger', 'thumb', 'pinky', 'ring', 'index', 'middle',
-    'foot', 'toe', 'calf',
-  ];
-  root.traverse((obj) => {
-    const mesh = obj as THREE.SkinnedMesh;
-    if (!mesh.isSkinnedMesh) return;
-    const geometry = mesh.geometry;
-    const index = geometry.getIndex();
-    const skinIndex = geometry.getAttribute('skinIndex');
-    const skinWeight = geometry.getAttribute('skinWeight');
-    const position = geometry.getAttribute('position');
-    if (!index || !skinIndex || !skinWeight || !position) return;
-
-    const keepBone = new Set<number>();
-    mesh.skeleton.bones.forEach((bone, i) => {
-      const name = bone.name.toLowerCase();
-      if (keepPatterns.some((p) => name.includes(p))) keepBone.add(i);
-    });
-
-    const hidden = new Uint8Array(skinIndex.count);
-    for (let i = 0; i < skinIndex.count; i++) {
-      let maxW = -1;
-      let dominant = 0;
-      for (let k = 0; k < 4; k++) {
-        const w = skinWeight.getComponent(i, k);
-        if (w > maxW) { maxW = w; dominant = skinIndex.getComponent(i, k); }
-      }
-      const name = mesh.skeleton.bones[dominant]?.name.toLowerCase() ?? '';
-      const isArm = name.includes('upperarm');
-      const armExposed = isArm && Math.abs(position.getX(i)) > 0.27;
-      const keep = keepBone.has(dominant) || armExposed || position.getY(i) < 0.69;
-      hidden[i] = keep ? 0 : 1;
-    }
-
-    const kept: number[] = [];
-    for (let t = 0; t < index.count; t += 3) {
-      const a = index.getX(t);
-      const b = index.getX(t + 1);
-      const c = index.getX(t + 2);
-      // 三个顶点全被覆盖才隐藏，避免袖口处出现断缝。
-      if (hidden[a] && hidden[b] && hidden[c]) continue;
-      kept.push(a, b, c);
-    }
-    geometry.setIndex(kept);
-    geometry.computeBoundingBox();
-    geometry.computeBoundingSphere();
-  });
-}
+const IDLE_TRACK_EXCLUDE =
+  /arm|hand|finger|thumb|index|middle|ring|pinky|clavicle|shoulder|twist|bulge|palm|mcp|dip|half|side_inn|side_out|scap|pec|head|neck|facial|eye|jaw|mouth|lip|lid|brow/i;
 
 /**
  * 基于 Three.js 的 3D 数字人渲染舞台底座：
@@ -300,9 +226,8 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
 
     // ---------- 真实 MetaHuman 模型 ----------
     const rig = new DigitalHumanRig();
-    const loadedScenes: THREE.Object3D[] = [];
-    const textures: Partial<Record<TextureKey, THREE.Texture>> = {};
     let modelReady = false;
+    let mixer: THREE.AnimationMixer | null = null;
     let disposed = false;
 
     let framingReady = false;
@@ -319,141 +244,28 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       return Math.max(fitHeight / (2 * tan), fitWidth / (2 * tan * Math.max(0.4, aspect)));
     };
 
-    const assignTexture = (material: THREE.MeshStandardMaterial, key: TextureKey) => {
-      const texture = textures[key];
-      if (!texture) return;
-      material.map = texture;
-      material.color.set(0xffffff);
-      material.needsUpdate = true;
-    };
-
-    const configureMaterial = (material: THREE.Material) => {
-      const name = material.name;
-      if (HIDDEN_FACE_MATERIALS.has(name)) return;
-      const standard = material as THREE.MeshStandardMaterial;
-      if (!('metalness' in standard) || !('roughness' in standard)) return;
-
-      // glTF 未写 pbrMetallicRoughness 时 metallicFactor 默认是 1；
-      // 没有环境贴图时金属材质几乎只剩暗色高光，所以这里显式改成非金属。
-      standard.metalness = 0;
-
-      if (name.startsWith('MI_Face_Skin_Baked')) {
-        standard.roughness = 0.55;
-        assignTexture(standard, 'head');
-      } else if (name === 'MI_Body_Baked') {
-        standard.roughness = 0.62;
-        assignTexture(standard, 'body');
-      } else if (name === 'MI_Teeth_Baked') {
-        standard.roughness = 0.35;
-        assignTexture(standard, 'teeth');
-      } else if (name === 'FaySuitMaterial') {
-        standard.roughness = 0.78;
-        assignTexture(standard, 'suit');
-      } else if (name === 'NewMaterial') {
-        // 真实角色的鞋子（Outfits 骨架网格）
-        standard.roughness = 0.42;
-        standard.color.set(0x1c2c4a);
-      } else if (name === 'WorldGridMaterial') {
-        // 头发卡片：用 CardsAtlas 的 R 通道（发丝覆盖）做 alpha 裁剪
-        standard.roughness = 0.55;
-        standard.color.set(0x8a7264);
-        const hairAlpha = textures.hairAlpha;
-        if (hairAlpha) {
-          standard.alphaMap = hairAlpha;
-          standard.alphaTest = 0.18;
-          standard.side = THREE.DoubleSide;
-          standard.needsUpdate = true;
-        }
-      } else if (name === 'MI_EyeL_Baked' || name === 'MI_EyeR_Baked') {
-        // 眼球网格的 UV 是以前向为圆心的极坐标展开，因此径向合成的虹膜/巩膜贴图可直接贴合。
-        standard.roughness = 0.18;
-        const eyeTexture = textures.eye;
-        if (eyeTexture) {
-          standard.map = eyeTexture;
-          standard.color.set(0xffffff);
-          standard.needsUpdate = true;
-        } else {
-          standard.color.set(0x2b2019);
-        }
-      } else if (name === 'HeelsMaterial') {
-        standard.roughness = 0.5;
-      }
-    };
-
     const gltfLoader = new GLTFLoader();
-    const textureLoader = new THREE.TextureLoader();
 
-    const loadTextures = Promise.all(
-      (Object.entries(TEXTURE_URLS) as Array<[TextureKey, string]>).map(async ([key, url]) => {
-        try {
-          const texture = await textureLoader.loadAsync(url);
-          if (disposed) {
-            texture.dispose();
-            return;
-          }
-          if (key === 'hairAlpha') {
-            texture.colorSpace = THREE.NoColorSpace;
-          } else {
-            texture.colorSpace = THREE.SRGBColorSpace;
-          }
-          // GLTFLoader 按 glTF 约定关闭了 UV 翻转；手工挂的贴图也要保持同一约定，
-          // 否则贴图上下颠倒（脸部错位、制服 UV 岛对不上出现破洞）。
-          texture.flipY = false;
-          texture.needsUpdate = true;
-          texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-          textures[key] = texture;
-        } catch {
-          // 贴图缺失不阻塞模型：保留纯色材质即可。
-        }
-      }),
-    );
-    const loadModels = Promise.all(MODEL_URLS.map((url) => gltfLoader.loadAsync(url).catch(() => null)));
-
-    void Promise.all([loadTextures, loadModels]).then(([, gltfs]) => {
+    void gltfLoader.loadAsync(UNIFIED_MODEL_URL).then((gltf) => {
       if (disposed) return;
-      if (gltfs.some((gltf) => gltf === null)) {
-        // 任一模型失败就整体回退占位人形，避免只显示半个人。
-        proceduralParts.forEach((part) => {
-          part.visible = true;
-        });
-        return;
-      }
-
-      gltfs.forEach((gltf) => {
-        const root = gltf!.scene;
-        root.traverse((child) => {
-          const mesh = child as THREE.Mesh;
-          if (!mesh.isMesh) return;
-          const meshMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-          meshMaterials.forEach((material) => configureMaterial(material));
-          if (meshMaterials.every((material) => HIDDEN_FACE_MATERIALS.has(material.name))) {
-            mesh.visible = false;
-            return;
-          }
-          if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) mesh.frustumCulled = false;
-        });
-        characterRoot.add(root);
-        loadedScenes.push(root);
-        rig.addModel(root);
+      const root = gltf.scene;
+      root.traverse((child) => {
+        const mesh = child as THREE.Mesh;
+        if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) mesh.frustumCulled = false;
       });
+      // 先记录绑定姿态，再启动动画，避免 rig 把动画中的姿态误当成静止姿态。
+      rig.addModel(root);
+      characterRoot.add(root);
 
-      // 隐藏躯干/大腿等被制服覆盖的身体面，保留手臂与小腿，让袖口与手自然相连。
-      hideBodyFacesCoveredByOutfit(loadedScenes[0]);
-
-      // 头发是静态卡片网格（世界坐标在头顶），挂到 body 的 head 骨上跟随转头/点头。
-      const hairRoot = loadedScenes[MODEL_URLS.length - 1];
-      let headBone: THREE.Object3D | null = null;
-      const findHeadBone = (root: THREE.Object3D): THREE.Object3D | null => {
-        let found: THREE.Object3D | null = null;
-        root.traverse((obj) => {
-          if (!found && obj.name === 'head' && (obj as THREE.Bone).isBone) found = obj;
-        });
-        return found;
-      };
-      headBone = findHeadBone(loadedScenes[0]);
-      if (headBone && hairRoot) {
-        characterRoot.updateMatrixWorld(true);
-        headBone.attach(hairRoot);
+      // 统一 GLB 已内嵌贴图与显式 PBR。手臂轨道会让制服蒙皮撕成尖刺，
+      // 头颈/面部由 rig 按状态驱动，所以这里只播放过滤后的躯干轨道。
+      const clip = gltf.animations?.[0];
+      if (clip) {
+        const tracks = clip.tracks.filter((t) => !IDLE_TRACK_EXCLUDE.test(t.name));
+        if (tracks.length) {
+          mixer = new THREE.AnimationMixer(root);
+          mixer.clipAction(new THREE.AnimationClip(clip.name + '_web', clip.duration, tracks)).play();
+        }
       }
 
       proceduralParts.forEach((part) => {
@@ -464,7 +276,7 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       // 按模型包围盒取景：全身入镜、居中，不切脚。
       characterRoot.updateMatrixWorld(true);
       modelBox.makeEmpty();
-      loadedScenes.forEach((root) => modelBox.expandByObject(root));
+      modelBox.expandByObject(root);
       const size = modelBox.getSize(new THREE.Vector3());
       const center = modelBox.getCenter(new THREE.Vector3());
       camTarget.set(center.x, center.y + size.y * 0.03, center.z);
@@ -473,6 +285,12 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       homeDistance = computeHomeDistance(camera.aspect);
       camera.position.set(camTarget.x, camTarget.y + size.y * 0.04, camTarget.z + homeDistance);
       camera.lookAt(camTarget);
+    }).catch(() => {
+      if (disposed) return;
+      // 加载失败时恢复程序化占位人形，避免白屏。
+      proceduralParts.forEach((part) => {
+        part.visible = true;
+      });
     });
 
     // 交互轨道控制（简易零依赖拖拽旋转+滚轮缩放）
@@ -544,6 +362,7 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
     const animate = () => {
       animId = requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.06);
+      if (mixer) mixer.update(dt);
       const elapsed = clock.elapsedTime;
       const now = performance.now();
       const {
@@ -756,6 +575,7 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
 
       rig.resetAll();
       rig.clear();
+      mixer?.stopAllAction();
 
       const materials = new Set<THREE.Material>();
       scene.traverse((obj) => {
@@ -771,7 +591,6 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
         });
         material.dispose();
       });
-      Object.values(textures).forEach((texture) => texture?.dispose());
       renderer.dispose();
       dom.remove();
     };
