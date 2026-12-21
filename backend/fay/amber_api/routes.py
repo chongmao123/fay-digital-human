@@ -10,6 +10,7 @@ import requests
 from flask import Blueprint, current_app, g, jsonify, request
 
 from .store import Store, verify_password
+from core.drive_signals import build_drive_signals
 
 bp = Blueprint('amber_api', __name__, url_prefix='/api')
 
@@ -621,4 +622,9 @@ def client_chat():
         and any(str(kw) in clean_question or str(kw) in reply for kw in r.get('keywords', []))
     ]
     _store().add_interaction(g.amber_user['id'], clean_question, reply)
-    return jsonify({'replyText': reply, 'matchedResources': matched, 'source': source})
+    return jsonify({
+        'replyText': reply,
+        'matchedResources': matched,
+        'source': source,
+        'drive': build_drive_signals(reply),
+    })
