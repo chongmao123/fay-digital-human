@@ -107,17 +107,20 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.shadowMap.enabled = true;
+    // 默认 NoToneMapping 会把 >1 的亮度截断成白色，导致皮肤/头发洗白。
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
-    // 灯光系统
-    const ambient = new THREE.AmbientLight(0xffffff, 0.85);
+    // 灯光系统：降低总强度，避免烘焙贴图在强光下过曝。
+    const ambient = new THREE.AmbientLight(0xffffff, 0.45);
     scene.add(ambient);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
     keyLight.position.set(2.5, 4, 3);
     keyLight.castShadow = true;
     scene.add(keyLight);
-    const rimLight = new THREE.PointLight(initialTheme.ring, 1.6, 10);
+    const rimLight = new THREE.PointLight(initialTheme.ring, 0.5, 10);
     rimLight.position.set(-2, 2.5, -1.5);
     scene.add(rimLight);
 
