@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { clientRuntimeApi } from '@/api/clientRuntime';
-import type { ChatMessage, DialogueMode, DialogueState, SpeechCue } from '@/types/client';
+import type { ChatMessage, DialogueMode, DialogueState, DriveSignals, SpeechCue } from '@/types/client';
 import type { DigitalHumanConfig, ResourceItem } from '@/types/digitalHuman';
 import { mapApiErrorMessage, ApiRequestError } from '@/utils/errorMessages';
 import { segmentTextForTts } from '@/utils/ttsSegmenter';
@@ -95,12 +95,13 @@ export function useDigitalHumanDialogue({
   );
 
   const speakSegments = useCallback(
-    async (text: string, onAllDone?: () => void) => {
+    async (text: string, onAllDone?: () => void, drive?: DriveSignals) => {
       if (!digitalHuman) {
         onAllDone?.();
         return;
       }
       ttsAbortRef.current = false;
+      const speakStart = performance.now();
       const segments = segmentTextForTts(text);
       setSubtitleText(text);
 
@@ -112,6 +113,10 @@ export function useDigitalHumanDialogue({
           startedAt: performance.now(),
           rate: digitalHuman.speechRate ?? 1,
           seq: speechSeqRef.current,
+          visemes: drive?.visemes,
+          driveOffsetMs: performance.now() - speakStart,
+          emotion: drive?.emotion,
+          action: drive?.action,
         });
         const waitMs = Math.min(4000, Math.max(1200, text.length * 90));
         window.setTimeout(() => {
@@ -136,6 +141,10 @@ export function useDigitalHumanDialogue({
             startedAt: performance.now(),
             rate: digitalHuman.speechRate ?? 1,
             seq: speechSeqRef.current,
+            visemes: drive?.visemes,
+            driveOffsetMs: performance.now() - speakStart,
+            emotion: drive?.emotion,
+            action: drive?.action,
           });
           const utter = new SpeechSynthesisUtterance(seg);
           utter.lang = 'zh-CN';
@@ -326,7 +335,7 @@ export function useDigitalHumanDialogue({
           if (stateRef.current === 'replying' && modeRef.current === 'dialogue') {
             enterListening();
           }
-        });
+        }, res.drive);
       } catch (err) {
         if (timedOut) return;
         if (thinkTimerRef.current) {

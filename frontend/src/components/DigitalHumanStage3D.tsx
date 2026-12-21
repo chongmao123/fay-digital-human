@@ -60,7 +60,7 @@ const UNIFIED_MODEL_URL = '/models/unified.glb';
 
 /**
  * 完整 Fay_IDLE 会旋转手臂骨骼，制服蒙皮在 Three.js 里会撕成尖刺；
- * 头颈由 DigitalHumanRig 按对话状态驱动，统一骨架本身不含面部骨骼。
+ * 头颈与面部骨骼由 DigitalHumanRig 按对话状态/后端驱动信号驱动。
  * 因此只播放躯干等安全轨道，保留真实动画的呼吸微动。
  */
 const IDLE_TRACK_EXCLUDE =
@@ -461,10 +461,11 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
         if (cue) {
           if (cue.seq !== lastCueSeq) {
             lastCueSeq = cue.seq;
-            visemeSteps = buildVisemeSteps(cue.text, cue.rate);
+            // 后端有 viseme 时间轴时优先使用；无驱动信号时回退本地估算。
+            visemeSteps = cue.visemes?.length ? cue.visemes : buildVisemeSteps(cue.text, cue.rate);
             visemeTotalMs = getVisemeDuration(visemeSteps);
           }
-          const cueMs = now - cue.startedAt;
+          const cueMs = now - cue.startedAt + (cue.driveOffsetMs ?? 0);
           const sample = sampleViseme(visemeSteps, cueMs);
           if (sample) {
             mouthOpenTarget = sample.opening;
@@ -506,6 +507,33 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       } else if (curState === 'replying' || curState === 'explaining') {
         pitchTarget = Math.sin(elapsed * 2.2) * 0.03;
         smileTarget = 0.34;
+      }
+      // 后端 action / emotion 覆盖本地姿态目标（无驱动时保持原行为）。
+      const driveAction = cue?.action;
+      if (driveAction) {
+        const intensity = THREE.MathUtils.clamp(driveAction.intensity ?? 0, 0, 1);
+        if (driveAction.behavior === 'nod' || driveAction.behavior === 'thanks') {
+          pitchTarget += 0.12 * intensity;
+        } else if (driveAction.behavior === 'think') {
+          gazeYTarget = 0.6;
+        } else if (driveAction.behavior === 'wave' || driveAction.behavior === 'invite') {
+          smileTarget = 0.5 + 0.3 * intensity;
+        } else if (driveAction.behavior === 'warn' || driveAction.behavior === 'reject') {
+          smileTarget = 0.02;
+          pitchTarget -= 0.05 * intensity;
+        }
+        if (driveAction.affect === 'warm' || driveAction.affect === 'excited') {
+          smileTarget = Math.max(smileTarget, 0.5 + 0.3 * intensity);
+        } else if (driveAction.affect === 'sad' || driveAction.affect === 'sorry' || driveAction.affect === 'serious') {
+          smileTarget = Math.min(smileTarget, 0.06);
+        }
+      }
+      if (typeof cue?.emotion === 'number') {
+        smileTarget = THREE.MathUtils.clamp(
+          smileTarget + THREE.MathUtils.clamp(cue.emotion, -2, 2) * 0.12,
+          0,
+          1,
+        );
       }
       if (speaking) {
         smileTarget += 0.06;

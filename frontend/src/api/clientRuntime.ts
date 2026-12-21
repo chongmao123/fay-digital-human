@@ -1,12 +1,13 @@
 import { http, USE_MOCK } from './http';
 import { mockQaPairs, mockResources } from './mockData';
-import type { WeatherInfo } from '@/types/client';
+import type { DriveSignals, WeatherInfo } from '@/types/client';
 import type { DigitalHumanConfig, ResourceItem } from '@/types/digitalHuman';
 
 export interface DialogueReplyResult {
   replyText: string;
   matchedResources: ResourceItem[];
   source: 'knowledge_base' | 'llm';
+  drive?: DriveSignals;
 }
 
 export const clientRuntimeApi = {
