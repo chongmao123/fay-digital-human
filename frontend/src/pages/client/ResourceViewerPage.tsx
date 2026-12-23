@@ -1,10 +1,11 @@
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, Segmented, Space, Typography } from 'antd';
+import { Button, Card, Space, Typography } from 'antd';
 import { resourcesApi } from '@/api/resources';
 import { ClientPageShell } from '@/components/client/ClientPageShell';
 import { DigitalHumanSlot } from '@/components/client/DigitalHumanSlot';
+import { SpringSegmented } from '@/components/motion/SpringSegmented';
 import type { ResourceType } from '@/types/digitalHuman';
 
 const VALID_TYPES: ResourceType[] = ['video', 'doc', 'model3d'];
@@ -27,9 +28,10 @@ export const ResourceViewerPage: React.FC = () => {
     >
       <div className="hp-note" style={{ marginBottom: 14 }}>
         当前查看形态：
-        <Segmented
+        <SpringSegmented
           size="small"
           style={{ marginLeft: 10 }}
+          ariaLabel="查看形态"
           options={['弹窗播放', '背景播放'].map((label) => ({ label, value: label }))}
           defaultValue="弹窗播放"
         />

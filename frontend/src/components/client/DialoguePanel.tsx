@@ -1,9 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { AudioOutlined, SoundOutlined, StopOutlined } from '@ant-design/icons';
-import { Alert, Button, Space, Tag, Typography } from 'antd';
+import { Alert, Button, Space, Typography } from 'antd';
 import { ChatComposer } from './ChatComposer';
+import { SPRING, SPRING_PRESS } from '@/components/motion/spring';
 import type { ChatMessage, DialogueMode, DialogueState } from '@/types/client';
 import type { DigitalHumanConfig, ResourceItem } from '@/types/digitalHuman';
+
+const STATUS_STEPS: Array<{ key: DialogueState; label: string }> = [
+  { key: 'idle', label: '待机' },
+  { key: 'listening', label: '聆听' },
+  { key: 'thinking', label: '思考' },
+  { key: 'replying', label: '回复' },
+];
 
 interface DialoguePanelProps {
   digitalHuman: DigitalHumanConfig;
@@ -17,14 +26,6 @@ interface DialoguePanelProps {
   onStartLecture: () => void;
   onOpenResource: (resource: ResourceItem) => void;
 }
-
-const STATE_LABEL: Record<DialogueState, { text: string; color: string }> = {
-  idle: { text: '待机中', color: 'default' },
-  greeting: { text: '打招呼', color: 'cyan' },
-  listening: { text: '聆听中', color: 'green' },
-  thinking: { text: '思考中', color: 'processing' },
-  replying: { text: '回复讲解中', color: 'blue' },
-};
 
 export const DialoguePanel: React.FC<DialoguePanelProps> = ({
   digitalHuman,
@@ -100,18 +101,33 @@ export const DialoguePanel: React.FC<DialoguePanelProps> = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 10 }}>
-      {/* 待机态：单一醒目的唤醒入口，用造型与光晕强调而非放大字号 */}
+      {/* 待机态：单一醒目的唤醒入口，弹簧呼吸光晕而非放大字号 */}
       {mode === 'dialogue' && state === 'idle' ? (
-        <button type="button" className="hp-wake-cta" onClick={onWake}>
+        <motion.button
+          type="button"
+          className="hp-wake-cta"
+          onClick={onWake}
+          whileHover={{ y: -1 }}
+          whileTap={{ scale: 0.98 }}
+          transition={SPRING}
+          animate={{
+            boxShadow: [
+              'var(--hp-shadow-2), 0 0 0 0 rgba(34,70,216,.16)',
+              'var(--hp-shadow-2), 0 0 0 5px rgba(34,70,216,0)',
+              'var(--hp-shadow-2), 0 0 0 0 rgba(34,70,216,0)',
+            ],
+          }}
+          style={{ animation: 'none' }}
+        >
           <span className="hp-wake-cta-icon"><AudioOutlined /></span>
           <span className="hp-wake-cta-label">
             <b>唤醒对话</b>
             <small>或说「{wakeHint}」开始</small>
           </span>
-        </button>
+        </motion.button>
       ) : (
         <>
-          {/* 状态条与操作提示（4.6.1 & 4.6.2） */}
+          {/* 状态条：按压光晕 · 状态切换（跟随真实状态机，只读指示 + 弹簧按压手感） */}
           <div
             style={{
               display: 'flex',
@@ -121,16 +137,27 @@ export const DialoguePanel: React.FC<DialoguePanelProps> = ({
               gap: 8,
             }}
           >
-            <Space>
-              <Tag color={mode === 'lecture' ? 'purple' : STATE_LABEL[state].color}>
-                {mode === 'lecture' ? '讲解模式循环中' : STATE_LABEL[state].text}
-              </Tag>
+            <div className="hp-status-steps">
+              {STATUS_STEPS.map((step) => {
+                const active = mode === 'lecture' ? step.key === 'replying' : (step.key === 'idle' ? state === 'idle' || state === 'greeting' : state === step.key);
+                return (
+                  <motion.span
+                    key={step.key}
+                    className={`hp-status-step${active ? ' is-active' : ''}`}
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.93 }}
+                    transition={SPRING_PRESS}
+                  >
+                    {step.label}
+                  </motion.span>
+                );
+              })}
               {state === 'listening' && mode === 'dialogue' && (
-                <Typography.Text style={{ color: '#0A0C10', fontSize: 12 }}>
-                  剩余聆听 {listeningLeftSec}s
+                <Typography.Text style={{ color: '#0A0C10', fontSize: 12, marginLeft: 4 }}>
+                  剩余 {listeningLeftSec}s
                 </Typography.Text>
               )}
-            </Space>
+            </div>
 
             <Space size="small">
               {digitalHuman.lectureMode.enabled && mode === 'dialogue' && state === 'listening' && (
@@ -190,29 +217,36 @@ export const DialoguePanel: React.FC<DialoguePanelProps> = ({
             点击“唤醒对话”或输入唤醒词『{wakeHint}』开启与 {digitalHuman.name} 的交互
           </div>
         )}
+        <AnimatePresence initial={false}>
         {messages.map((msg) => {
           if (msg.role === 'system') {
             return (
-              <div key={msg.id} style={{ textAlign: 'center', fontSize: 12, color: '#0A0C10' }}>
+              <motion.div key={msg.id} layout initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={SPRING}
+                style={{ textAlign: 'center', fontSize: 12, color: '#0A0C10' }}>
                 —— {msg.content} ——
-              </div>
+              </motion.div>
             );
           }
           if (msg.role === 'error') {
             return (
-              <Alert
-                key={msg.id}
-                type="error"
-                showIcon
-                message={msg.content}
-                style={{ fontSize: 12 }}
-              />
+              <motion.div key={msg.id} layout initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={SPRING}>
+                <Alert type="error" showIcon message={msg.content} style={{ fontSize: 12 }} />
+              </motion.div>
             );
           }
           const isUser = msg.role === 'user';
           return (
-            <div
+            <motion.div
               key={msg.id}
+              layout
+              drag="x"
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={0.35}
+              whileTap={{ cursor: 'grabbing' }}
+              initial={{ opacity: 0, scale: 0.94, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, x: 20 }}
+              transition={SPRING}
               style={{
                 alignSelf: isUser ? 'flex-end' : 'flex-start',
                 maxWidth: '88%',
@@ -222,6 +256,7 @@ export const DialoguePanel: React.FC<DialoguePanelProps> = ({
                 color: isUser ? '#FFFFFF' : '#0A0C10',
                 fontSize: 13,
                 lineHeight: 1.55,
+                cursor: 'grab',
               }}
             >
               <div>{msg.content}</div>
@@ -253,9 +288,10 @@ export const DialoguePanel: React.FC<DialoguePanelProps> = ({
                   </Space>
                 </div>
               )}
-            </div>
+            </motion.div>
           );
         })}
+        </AnimatePresence>
         <div ref={listEndRef} />
       </div>
 

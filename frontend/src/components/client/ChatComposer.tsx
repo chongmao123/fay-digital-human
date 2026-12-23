@@ -1,5 +1,7 @@
-import React from 'react';
-import { AudioOutlined, SendOutlined } from '@ant-design/icons';
+import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { AudioOutlined, CheckOutlined, SendOutlined } from '@ant-design/icons';
+import { SPRING } from '@/components/motion/spring';
 
 export interface ChatComposerProps {
   value: string;
@@ -18,6 +20,7 @@ export interface ChatComposerProps {
 
 /**
  * 统一对话输入组件：一个大浅灰外框，内含语音按钮（可选）、文字输入、黑色圆形发送。
+ * 动效：弹簧按压（hover 放大 / tap 回弹）+ 发送图标旋转切换。
  * 样式在 hupo-antd.css 的 .hp-chat-composer / .hp-composer-* 中集中定义。
  */
 export const ChatComposer: React.FC<ChatComposerProps> = ({
@@ -29,38 +32,65 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
   recording = false,
   onVoice,
   voiceTitle = '语音输入',
-}) => (
-  <div className="hupo-ui composer-scope" style={{ width: '100%' }}>
-    <div className={`hp-chat-composer${recording ? ' is-recording' : ''}`}>
-      {showVoice && (
-        <button
+}) => {
+  const [sent, setSent] = useState(false);
+
+  const handleSend = () => {
+    if (!value.trim()) return;
+    setSent(true);
+    onSend();
+    setTimeout(() => setSent(false), 900);
+  };
+
+  return (
+    <div className="hupo-ui composer-scope" style={{ width: '100%' }}>
+      <div className={`hp-chat-composer${recording ? ' is-recording' : ''}`}>
+        {showVoice && (
+          <motion.button
+            type="button"
+            className="hp-composer-voice"
+            onClick={onVoice}
+            title={voiceTitle}
+            aria-label="语音输入"
+            whileHover={{ scale: 1.06 }}
+            whileTap={{ scale: 0.9 }}
+            transition={SPRING}
+          >
+            <AudioOutlined />
+          </motion.button>
+        )}
+        <input
+          className="hp-composer-input"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') handleSend(); }}
+          placeholder={placeholder}
+        />
+        <motion.button
           type="button"
-          className="hp-composer-voice"
-          onClick={onVoice}
-          title={voiceTitle}
-          aria-label="语音输入"
+          className="hp-composer-send"
+          onClick={handleSend}
+          title="发送"
+          aria-label="发送"
+          whileHover={{ scale: 1.06 }}
+          whileTap={{ scale: 0.88 }}
+          transition={SPRING}
         >
-          <AudioOutlined />
-        </button>
-      )}
-      <input
-        className="hp-composer-input"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Enter') onSend(); }}
-        placeholder={placeholder}
-      />
-      <button
-        type="button"
-        className="hp-composer-send"
-        onClick={onSend}
-        title="发送"
-        aria-label="发送"
-      >
-        <SendOutlined />
-      </button>
+          <AnimatePresence mode="wait" initial={false}>
+            {sent ? (
+              <motion.span key="done" initial={{ opacity: 0, rotate: -90 }} animate={{ opacity: 1, rotate: 0 }} exit={{ opacity: 0, rotate: 90 }} transition={{ duration: 0.16 }}>
+                <CheckOutlined />
+              </motion.span>
+            ) : (
+              <motion.span key="send" initial={{ opacity: 0, rotate: -90 }} animate={{ opacity: 1, rotate: 0 }} exit={{ opacity: 0, rotate: 90 }} transition={{ duration: 0.16 }}>
+                <SendOutlined />
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </motion.button>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export default ChatComposer;

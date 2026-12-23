@@ -9,7 +9,7 @@ import {
   RobotOutlined,
   SettingOutlined,
 } from '@ant-design/icons';
-import { Button, message, Segmented, Space, Spin, Tag, Typography } from 'antd';
+import { Button, message, Space, Spin, Tag, Typography } from 'antd';
 import { digitalHumanApi } from '@/api/digitalHuman';
 import { assetsApi } from '@/api/assets';
 import { resourcesApi } from '@/api/resources';
@@ -25,6 +25,7 @@ import { DialoguePanel } from '@/components/client/DialoguePanel';
 import { ResourceShowcasePanel } from '@/components/client/ResourceShowcasePanel';
 import { AgentShowcasePanel } from '@/components/client/AgentShowcasePanel';
 import { useDigitalHumanDialogue } from '@/hooks/useDigitalHumanDialogue';
+import { SpringSegmented } from '@/components/motion/SpringSegmented';
 import type { ParsedVoiceCommand } from '@/utils/voiceCommands';
 
 const DEFAULT_SETTINGS: ClientSettings = {
@@ -303,19 +304,18 @@ export const ClientHomePage: React.FC = () => {
             </Button>
           </div>
 
-          <Segmented<ClientModule>
+          <SpringSegmented<ClientModule>
             block
             value={activeModule}
             onChange={(val) => {
               setActiveModule(val);
-              if (val === 'dialogue') {
-                dialogue.wakeUp();
-              }
+              if (val === 'dialogue') dialogue.wakeUp();
             }}
+            ariaLabel="工作台模块"
             options={[
-              { label: '数字人对话', value: 'dialogue', icon: <MessageOutlined /> },
-              { label: '资源展示', value: 'resources', icon: <AppstoreOutlined /> },
-              { label: '智能体', value: 'agents', icon: <RobotOutlined /> },
+              { value: 'dialogue', label: '数字人对话', icon: <MessageOutlined /> },
+              { value: 'resources', label: '资源展示', icon: <AppstoreOutlined /> },
+              { value: 'agents', label: '智能体', icon: <RobotOutlined /> },
             ]}
           />
 

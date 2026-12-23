@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Avatar, Button, Card, Modal, Select, Slider, Space, Switch, Typography, message } from 'antd';
+import { Avatar, Button, Card, Modal, Select, Slider, Space, Typography, message } from 'antd';
 import { digitalHumanApi } from '@/api/digitalHuman';
 import { ClientPageShell } from '@/components/client/ClientPageShell';
+import { SpringSwitch } from '@/components/motion/SpringSwitch';
 import { useAuth } from '@/contexts/AuthContext';
 import type { ClientSettings } from '@/types/client';
 import { clearClientCredential, loadClientSettings, saveClientSettings } from '@/utils/storage';
@@ -104,11 +105,11 @@ export const ClientSettingsPage: React.FC = () => {
           <Card className="hp-white-panel" title="字幕与日期">
             <div className="hp-row" style={{ justifyContent: 'space-between', padding: '10px 0' }}>
               <span>开启字幕（菜单收起后显示）</span>
-              <Switch checked={settings.showSubtitles} onChange={(checked) => patch({ showSubtitles: checked })} />
+              <SpringSwitch checked={settings.showSubtitles} onChange={(checked) => patch({ showSubtitles: checked })} ariaLabel="开启字幕显示" />
             </div>
             <div className="hp-row" style={{ justifyContent: 'space-between', padding: '10px 0' }}>
               <span>开启左上角日期天气</span>
-              <Switch checked={settings.showDateWeather} onChange={(checked) => patch({ showDateWeather: checked })} />
+              <SpringSwitch checked={settings.showDateWeather} onChange={(checked) => patch({ showDateWeather: checked })} ariaLabel="开启左上角日期天气" />
             </div>
           </Card>
 

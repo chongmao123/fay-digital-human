@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Checkbox, Form, Input, Segmented, message } from 'antd';
+import { Checkbox, Form, Input, message } from 'antd';
 import { useAuth } from '@/contexts/AuthContext';
+import { SpringSegmented } from '@/components/motion/SpringSegmented';
 import { loadClientCredential } from '@/utils/storage';
 
 interface LoginFormValues {
@@ -84,10 +85,11 @@ export const LoginPage: React.FC = () => {
             <p>管理员与用户共用一个登录入口，按账号权限进入对应模块。</p>
           </div>
 
-          <Segmented<'client' | 'admin'>
+          <SpringSegmented<'client' | 'admin'>
             block
             value={terminal}
             onChange={setTerminal}
+            ariaLabel="登录入口"
             options={[
               { label: '客户端入口', value: 'client' },
               { label: '管理端入口', value: 'admin' },

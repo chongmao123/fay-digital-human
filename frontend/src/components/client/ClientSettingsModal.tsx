@@ -1,6 +1,7 @@
 import React from 'react';
-import { Button, Divider, Modal, Select, Slider, Space, Switch, Typography } from 'antd';
+import { Button, Divider, Modal, Select, Slider, Space, Typography } from 'antd';
 import { LogoutOutlined, SettingOutlined } from '@ant-design/icons';
+import { SpringSwitch } from '@/components/motion/SpringSwitch';
 import type { ClientSettings } from '@/types/client';
 import type { DigitalHumanConfig } from '@/types/digitalHuman';
 
@@ -67,17 +68,19 @@ export const ClientSettingsModal: React.FC<ClientSettingsModalProps> = ({
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span>开启字幕显示（菜单收起全屏时展示）</span>
-          <Switch
+          <SpringSwitch
             checked={settings.showSubtitles}
             onChange={(checked) => onChangeSettings({ showSubtitles: checked })}
+            ariaLabel="开启字幕显示"
           />
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span>开启左上角日期与天气</span>
-          <Switch
+          <SpringSwitch
             checked={settings.showDateWeather}
             onChange={(checked) => onChangeSettings({ showDateWeather: checked })}
+            ariaLabel="开启左上角日期与天气"
           />
         </div>
 

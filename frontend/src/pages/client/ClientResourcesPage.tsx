@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, Empty, Segmented, Space, Typography } from 'antd';
+import { Button, Card, Empty, Space, Typography } from 'antd';
 import { resourcesApi } from '@/api/resources';
 import { ClientPageShell } from '@/components/client/ClientPageShell';
+import { SpringSegmented } from '@/components/motion/SpringSegmented';
 import type { ResourceType } from '@/types/digitalHuman';
 
 type Filter = 'all' | ResourceType;
@@ -40,9 +41,10 @@ export const ClientResourcesPage: React.FC = () => {
       </div>
 
       <div className="hp-row" style={{ marginBottom: 14 }}>
-        <Segmented<Filter>
+        <SpringSegmented<Filter>
           value={filter}
           onChange={setFilter}
+          ariaLabel="资源类型筛选"
           options={[
             { label: '全部', value: 'all' },
             { label: '视频', value: 'video' },

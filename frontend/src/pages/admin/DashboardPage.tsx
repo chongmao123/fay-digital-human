@@ -9,7 +9,8 @@ import {
   PlusCircleOutlined,
   SkinOutlined,
 } from '@ant-design/icons';
-import { Button, Card, Col, Progress, Row, Segmented, Select, Space, Statistic, Table, Tag, Typography } from 'antd';
+import { Button, Card, Col, Progress, Row, Select, Space, Statistic, Table, Tag, Typography } from 'antd';
+import { SpringSegmented } from '@/components/motion/SpringSegmented';
 import type { EChartsOption } from 'echarts';
 import { dashboardApi } from '@/api/dashboard';
 import { digitalHumanApi } from '@/api/digitalHuman';
@@ -215,10 +216,11 @@ export const DashboardPage: React.FC = () => {
                   onChange={setSelectedHumanId}
                   options={activeHumans.map((d) => ({ value: d.id, label: d.name }))}
                 />
-                <Segmented<'day' | 'month' | 'year'>
+                <SpringSegmented<'day' | 'month' | 'year'>
                   size="small"
                   value={trendRange}
                   onChange={setTrendRange}
+                  ariaLabel="趋势时间范围"
                   options={[
                     { label: '按日', value: 'day' },
                     { label: '按月', value: 'month' },
@@ -248,10 +250,11 @@ export const DashboardPage: React.FC = () => {
             <Card
               title="模型运行状态（ASR / LLM / TTS）"
               extra={
-                <Segmented<'today' | '7d' | '30d'>
+                <SpringSegmented<'today' | '7d' | '30d'>
                   size="small"
                   value={modelRange}
                   onChange={setModelRange}
+                  ariaLabel="模型运行时间范围"
                   options={[
                     { label: '今日', value: 'today' },
                     { label: '近7天', value: '7d' },

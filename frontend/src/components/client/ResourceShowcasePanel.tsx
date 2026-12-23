@@ -7,9 +7,10 @@ import {
   SortDescendingOutlined,
   VideoCameraOutlined,
 } from '@ant-design/icons';
-import { Button, Card, Empty, Modal, Segmented, Space, Tag, Typography } from 'antd';
+import { Button, Card, Empty, Modal, Space, Tag, Typography } from 'antd';
 import type { ResourceItem, ResourceType } from '@/types/digitalHuman';
 import { DigitalHumanStage3D } from '@/components/DigitalHumanStage3D';
+import { SpringSegmented } from '@/components/motion/SpringSegmented';
 
 interface ResourceShowcasePanelProps {
   resources: ResourceItem[];
@@ -62,9 +63,10 @@ export const ResourceShowcasePanel: React.FC<ResourceShowcasePanelProps> = ({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-        <Segmented<ResourceType>
+        <SpringSegmented<ResourceType>
           value={category}
           onChange={setCategory}
+          ariaLabel="资源类别"
           options={[
             { label: '视频', value: 'video', icon: <VideoCameraOutlined /> },
             { label: '文档', value: 'doc', icon: <FilePdfOutlined /> },
@@ -83,10 +85,11 @@ export const ResourceShowcasePanel: React.FC<ResourceShowcasePanelProps> = ({
       {category === 'video' && (
         <Space size="small">
           <Typography.Text style={{ color: '#0A0C10', fontSize: 12 }}>视频呈现形式：</Typography.Text>
-          <Segmented<'modal' | 'background'>
+          <SpringSegmented<'modal' | 'background'>
             size="small"
             value={videoDisplayMode}
             onChange={setVideoDisplayMode}
+            ariaLabel="视频呈现形式"
             options={[
               { label: '形式一：弹窗播放', value: 'modal' },
               { label: '形式二：背景播放', value: 'background' },
