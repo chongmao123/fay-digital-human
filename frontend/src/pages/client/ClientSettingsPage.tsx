@@ -7,9 +7,11 @@ import { ClientPageShell } from '@/components/client/ClientPageShell';
 import { useAuth } from '@/contexts/AuthContext';
 import type { ClientSettings } from '@/types/client';
 import { clearClientCredential, loadClientSettings, saveClientSettings } from '@/utils/storage';
+import { DEFAULT_TTS_VOICE, TTS_VOICE_OPTIONS } from '@/utils/voiceOptions';
 
 const DEFAULT_SETTINGS: ClientSettings = {
   selectedDigitalHumanId: '',
+  ttsVoice: DEFAULT_TTS_VOICE,
   showSubtitles: true,
   showDateWeather: true,
   digitalHumanVolume: 80,
@@ -97,6 +99,24 @@ export const ClientSettingsPage: React.FC = () => {
               onChange={(value) => patch({ selectedDigitalHumanId: value })}
               options={sortedHumans.map((human) => ({ value: human.id, label: human.name }))}
             />
+          </div>
+          <div style={{ marginTop: 14 }}>
+            <Typography.Text strong>语音包</Typography.Text>
+            <Select
+              style={{ width: '100%', marginTop: 6 }}
+              value={settings.ttsVoice || DEFAULT_TTS_VOICE}
+              onChange={(value) => {
+                patch({ ttsVoice: value });
+                msgApi.success('语音包已切换，返回客户端后生效');
+              }}
+              options={TTS_VOICE_OPTIONS.map((v) => ({
+                value: v.id,
+                label: `${v.gender === 'female' ? '女声' : '男声'} · ${v.name}（${v.style}）`,
+              }))}
+            />
+            <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 6, marginBottom: 0 }}>
+              使用微软 Edge 神经语音播报，下一句开始生效
+            </Typography.Paragraph>
           </div>
         </Card>
 

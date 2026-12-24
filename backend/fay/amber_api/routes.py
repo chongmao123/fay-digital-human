@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """前端契约兼容路由：/api/auth/* 与 /api/users*。"""
+import asyncio
 import datetime
 import json
 import sqlite3
@@ -7,7 +8,7 @@ import time
 from functools import wraps
 
 import requests
-from flask import Blueprint, current_app, g, jsonify, request
+from flask import Blueprint, Response, current_app, g, jsonify, request
 
 from .store import Store, verify_password
 from core.drive_signals import build_drive_signals
@@ -558,6 +559,75 @@ def client_weather():
 
 
 _FAY_CHAT_URL = 'http://127.0.0.1:5000/api/send/v1/chat/completions'
+
+# 客户端可选语音包（微软 Edge 在线神经语音，免费、无需 API Key）。
+# 前端 src/utils/voiceOptions.ts 保持同一组 id；这里作为服务端白名单校验。
+TTS_VOICES = [
+    {'id': 'zh-CN-XiaoxiaoNeural', 'name': '晓晓', 'gender': 'female', 'style': '温暖自然', 'description': '默认女声，适合讲师与日常对话'},
+    {'id': 'zh-CN-XiaoyiNeural', 'name': '晓伊', 'gender': 'female', 'style': '活泼亲和', 'description': '年轻女声，语气更轻快'},
+    {'id': 'zh-CN-YunxiNeural', 'name': '云希', 'gender': 'male', 'style': '阳光年轻', 'description': '年轻男声，适合互动讲解'},
+    {'id': 'zh-CN-YunyangNeural', 'name': '云扬', 'gender': 'male', 'style': '专业新闻', 'description': '沉稳男声，适合正式播报'},
+    {'id': 'zh-CN-YunjianNeural', 'name': '云健', 'gender': 'male', 'style': '沉稳有力', 'description': '低沉男声，适合旁白'},
+    {'id': 'zh-CN-YunxiaNeural', 'name': '云夏', 'gender': 'male', 'style': '清亮卡通', 'description': '偏少年感的男声'},
+    {'id': 'zh-CN-liaoning-XiaobeiNeural', 'name': '晓北', 'gender': 'female', 'style': '东北方言', 'description': '带东北口音的幽默女声'},
+    {'id': 'zh-CN-shaanxi-XiaoniNeural', 'name': '晓妮', 'gender': 'female', 'style': '陕西方言', 'description': '带陕西口音的明亮女声'},
+]
+DEFAULT_TTS_VOICE = TTS_VOICES[0]['id']
+_TTS_VOICE_IDS = {v['id'] for v in TTS_VOICES}
+_TTS_CACHE = {}
+_TTS_CACHE_LIMIT = 64
+
+
+async def _edge_synthesize(text, voice, rate):
+    import edge_tts
+
+    communicate = edge_tts.Communicate(text, voice, rate=rate)
+    audio = bytearray()
+    async for chunk in communicate.stream():
+        if chunk.get('type') == 'audio':
+            audio.extend(chunk.get('data', b''))
+    if not audio:
+        raise RuntimeError('edge-tts returned no audio')
+    return bytes(audio)
+
+
+@bp.get('/client/tts/voices')
+@require_auth
+def client_tts_voices():
+    return jsonify({'voices': TTS_VOICES, 'defaultVoice': DEFAULT_TTS_VOICE})
+
+
+@bp.post('/client/tts')
+@require_auth
+def client_tts():
+    data = request.get_json(silent=True) or {}
+    text = data.get('text')
+    voice = data.get('voice') or DEFAULT_TTS_VOICE
+    if not isinstance(text, str) or not text.strip():
+        return _error(400, 'text 不能为空')
+    text = text.strip()
+    if len(text) > 1000:
+        return _error(400, 'text 过长，最多 1000 字')
+    if voice not in _TTS_VOICE_IDS:
+        return _error(400, '不支持的语音')
+    try:
+        rate_num = float(data.get('rate', 1))
+    except (TypeError, ValueError):
+        rate_num = 1.0
+    rate_num = max(0.5, min(2.0, rate_num))
+    rate = f'{round((rate_num - 1) * 100):+d}%'
+    key = (voice, rate, text)
+    audio = _TTS_CACHE.get(key)
+    if audio is None:
+        try:
+            audio = asyncio.run(asyncio.wait_for(_edge_synthesize(text, voice, rate), timeout=25))
+        except Exception as exc:
+            current_app.logger.warning('edge-tts synthesis failed: %s', exc)
+            return _error(502, '语音合成暂时不可用，请稍后重试')
+        if len(_TTS_CACHE) >= _TTS_CACHE_LIMIT:
+            _TTS_CACHE.pop(next(iter(_TTS_CACHE)))
+        _TTS_CACHE[key] = audio
+    return Response(audio, mimetype='audio/mpeg', headers={'Cache-Control': 'private, max-age=3600'})
 
 
 def llm_chat(messages):

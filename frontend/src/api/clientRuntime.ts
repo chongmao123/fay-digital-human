@@ -2,6 +2,7 @@ import { http, USE_MOCK } from './http';
 import { mockQaPairs, mockResources } from './mockData';
 import type { DriveSignals, WeatherInfo } from '@/types/client';
 import type { DigitalHumanConfig, ResourceItem } from '@/types/digitalHuman';
+import type { TtsVoiceOption } from '@/utils/voiceOptions';
 
 export interface DialogueReplyResult {
   replyText: string;
@@ -97,5 +98,23 @@ export const clientRuntimeApi = {
       question: params.question,
       history: params.history.slice(-6),
     });
+  },
+
+  /** 使用服务端 Edge TTS 合成语音，返回 audio/mpeg Blob。 */
+  async synthesizeSpeech(params: {
+    text: string;
+    voice: string;
+    rate?: number;
+    signal?: AbortSignal;
+  }): Promise<Blob> {
+    return http.post('/client/tts', params, {
+      responseType: 'blob',
+      timeout: 30000,
+      signal: params.signal,
+    });
+  },
+
+  async listTtsVoices(): Promise<{ voices: TtsVoiceOption[]; defaultVoice: string }> {
+    return http.get('/client/tts/voices');
   },
 };

@@ -66,6 +66,8 @@ export interface WeatherInfo {
 
 export interface ClientSettings {
   selectedDigitalHumanId: string;
+  /** 数字人播报语音包 id（Edge TTS，默认 zh-CN-XiaoxiaoNeural） */
+  ttsVoice: string;
   showSubtitles: boolean;
   showDateWeather: boolean;
   digitalHumanVolume: number;

@@ -3,6 +3,7 @@ import { Button, Divider, Modal, Select, Slider, Space, Switch, Typography } fro
 import { LogoutOutlined, SettingOutlined } from '@ant-design/icons';
 import type { ClientSettings } from '@/types/client';
 import type { DigitalHumanConfig } from '@/types/digitalHuman';
+import { DEFAULT_TTS_VOICE, TTS_VOICE_OPTIONS } from '@/utils/voiceOptions';
 
 interface ClientSettingsModalProps {
   open: boolean;
@@ -61,6 +62,22 @@ export const ClientSettingsModal: React.FC<ClientSettingsModalProps> = ({
             options={sortedHumans.map((d) => ({
               value: d.id,
               label: `${d.ownerType === 'system' ? '[系统]' : '[我的]'} ${d.name}`,
+            }))}
+          />
+        </div>
+
+        <div>
+          <Typography.Text strong>语音包</Typography.Text>
+          <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginBottom: 6 }}>
+            使用微软 Edge 神经语音播报，切换后下一句立即生效
+          </Typography.Paragraph>
+          <Select
+            style={{ width: '100%' }}
+            value={settings.ttsVoice || DEFAULT_TTS_VOICE}
+            onChange={(val) => onChangeSettings({ ttsVoice: val })}
+            options={TTS_VOICE_OPTIONS.map((v) => ({
+              value: v.id,
+              label: `${v.gender === 'female' ? '女声' : '男声'} · ${v.name}（${v.style}）`,
             }))}
           />
         </div>

@@ -26,9 +26,11 @@ import { ResourceShowcasePanel } from '@/components/client/ResourceShowcasePanel
 import { AgentShowcasePanel } from '@/components/client/AgentShowcasePanel';
 import { useDigitalHumanDialogue } from '@/hooks/useDigitalHumanDialogue';
 import type { ParsedVoiceCommand } from '@/utils/voiceCommands';
+import { DEFAULT_TTS_VOICE } from '@/utils/voiceOptions';
 
 const DEFAULT_SETTINGS: ClientSettings = {
   selectedDigitalHumanId: '',
+  ttsVoice: DEFAULT_TTS_VOICE,
   showSubtitles: true,
   showDateWeather: true,
   digitalHumanVolume: 80,
@@ -123,6 +125,7 @@ export const ClientHomePage: React.FC = () => {
   const dialogue = useDigitalHumanDialogue({
     digitalHuman: currentDigitalHuman,
     volume: settings.digitalHumanVolume,
+    ttsVoice: settings.ttsVoice || DEFAULT_TTS_VOICE,
     disabled: activeModule === 'resources',
     onVoiceCommand: handleVoiceCommand,
   });
@@ -145,16 +148,12 @@ export const ClientHomePage: React.FC = () => {
   };
 
   const speakExplanation = (text: string) => {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'zh-CN';
-    utter.volume = settings.digitalHumanVolume / 100;
-    window.speechSynthesis.speak(utter);
+    // 资源讲解与智能体台词同样使用当前选中的 Edge 语音包。
+    void dialogue.speakText(text);
   };
 
   const stopExplanation = () => {
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    dialogue.stopSpeech();
   };
 
   if (isLoading || !currentDigitalHuman) {
