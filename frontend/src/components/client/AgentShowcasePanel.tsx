@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { RobotOutlined, SendOutlined } from '@ant-design/icons';
-import { Button, Card, Empty, Input, Space, Tag, Typography } from 'antd';
+import { RightOutlined, SendOutlined } from '@ant-design/icons';
+import { Button, Empty, Input, Space } from 'antd';
+import { AgentAvatar } from './ClientMedia';
 import type { AgentItem } from '@/types/digitalHuman';
 
 interface AgentShowcasePanelProps {
@@ -37,45 +38,35 @@ export const AgentShowcasePanel: React.FC<AgentShowcasePanelProps> = ({ agents, 
   if (selected) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, height: '100%' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Space>
-            <RobotOutlined style={{ color: '#2246D8' }} />
-            <Typography.Text strong style={{ color: '#0A0C10' }}>
-              {selected.name}
-            </Typography.Text>
-          </Space>
+        <div className="amber-agent-title">
+          <AgentAvatar agent={selected} />
+          <strong>{selected.name}</strong>
           <Button size="small" onClick={() => setSelected(null)}>
             返回列表
           </Button>
         </div>
 
-        <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 310 }}>
+        <div className="amber-feed" role="log" aria-label="智能体对话记录">
           {messages.map((m, idx) => (
             <div
               key={idx}
-              style={{
-                alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
-                maxWidth: '88%',
-                padding: '8px 12px',
-                borderRadius: 10,
-                background: m.role === 'user' ? '#2563eb' : 'rgba(30, 41, 59, 0.9)',
-                color: '#0A0C10',
-                fontSize: 13,
-              }}
+              className={m.role === 'user' ? 'amber-bubble amber-user' : 'amber-bubble'}
             >
               {m.content}
             </div>
           ))}
+          <span ref={(end) => end?.scrollIntoView({ block: 'nearest' })} />
         </div>
 
-        <Space.Compact>
+        <Space.Compact block>
           <Input
+            aria-label="向智能体提问"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onPressEnter={sendMessage}
             placeholder={`向 ${selected.name} 提问...`}
           />
-          <Button type="primary" icon={<SendOutlined />} onClick={sendMessage}>
+          <Button type="primary" icon={<SendOutlined />} onClick={sendMessage} disabled={!input.trim()}>
             发送
           </Button>
         </Space.Compact>
@@ -84,29 +75,20 @@ export const AgentShowcasePanel: React.FC<AgentShowcasePanelProps> = ({ agents, 
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', maxHeight: 380 }}>
+    <div className="amber-tray">
       {enabledAgents.length === 0 ? (
         <Empty description={<span style={{ color: '#0A0C10' }}>暂无可用智能体</span>} />
       ) : (
         enabledAgents.map((agent) => (
-          <Card
-            key={agent.id}
-            size="small"
-            hoverable
-            onClick={() => openAgent(agent)}
-            style={{
-              background: '#F6F8FB',
-              borderColor: '#E2E7EE',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div>
-                <div style={{ fontWeight: 600, color: '#0A0C10' }}>{agent.name}</div>
-                <div style={{ fontSize: 12, color: '#0A0C10', marginTop: 4 }}>{agent.description}</div>
-              </div>
-              <Tag color="cyan">训练资料 {agent.trainingFilesCount} 份</Tag>
-            </div>
-          </Card>
+          <button type="button" key={agent.id} data-owner={agent.ownerType} onClick={() => openAgent(agent)}>
+            <AgentAvatar agent={agent} />
+            <span>
+              <strong>{agent.name}</strong>
+              {agent.description}
+              <small>训练资料 {agent.trainingFilesCount} 份</small>
+            </span>
+            <RightOutlined aria-hidden="true" />
+          </button>
         ))
       )}
     </div>

@@ -1,0 +1,42 @@
+.amber-loading {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+  color: #172d63;
+  background: radial-gradient(ellipse at center, #fff, #f5f9ffb3 45%, #e2efff22),
+              #deeaff url('../assets/sky-atrium.webp') center / 100% 100% no-repeat;
+}
+
+.amber-loading section { text-align: center; width: min(400px, 100%); min-width: 0; }
+.amber-loading h1 { margin: 22px 0 52px; font-size: clamp(27px, 3vw, 40px); }
+.amber-loading-mark {
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: 138px;
+  height: 138px;
+  margin: 0 auto;
+  background: linear-gradient(#ffffffed, #f0f3ffda);
+  border-radius: 50%;
+  box-shadow: 0 10px 50px #4a6deb35, 0 0 0 13px #fff7;
+}
+
+.amber-loading-mark::before {
+  content: '';
+  position: absolute;
+  inset: -15px;
+  border: 2px solid #8495ff26;
+  border-top-color: #5e78fa;
+  border-right-color: #9dd6ff;
+  border-radius: 50%;
+  animation: hp-spin 1.75s linear infinite;
+}
+.amber-loading-track { display: flex; justify-content: space-between; align-items: baseline; }
+.amber-loading-track strong { color: #3b51cc; font-variant-numeric: tabular-nums; }
+.amber-loading progress { appearance: none; display: block; width: 100%; height: 8px; border: 0; margin: 14px 0; border-radius: 10px; overflow: hidden; background: #d9e3fb; }
+.amber-loading progress::-webkit-progress-bar { background: transparent; }
+.amber-loading progress::-webkit-progress-value { background: linear-gradient(90deg,#397bf6,#7859ef); transition: width .12s linear; }
+.amber-loading progress::-moz-progress-bar { background: #5e68ed; }
+.amber-loading p { font-size: 13px; color: #475b82; overflow-wrap: anywhere; }

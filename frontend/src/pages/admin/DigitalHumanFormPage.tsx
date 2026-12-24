@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { AudioOutlined, BookOutlined, CommentOutlined, PlusOutlined, SaveOutlined, SkinOutlined, UserOutlined } from '@ant-design/icons';
 import {
   Button,
   Card,
@@ -21,11 +22,11 @@ import { knowledgeApi } from '@/api/knowledge';
 import type { DigitalHumanConfig, TriggerWordItem } from '@/types/digitalHuman';
 
 const GROUPS = [
-  { id: 'basic', label: '基本', count: 4 },
-  { id: 'appearance', label: '外观', count: 2 },
-  { id: 'voice', label: '声音', count: 4 },
-  { id: 'knowledge', label: '知识', count: 1 },
-  { id: 'dialogue', label: '话术与讲解', count: 6 },
+  { id: 'basic', label: '基本信息', icon: <UserOutlined /> },
+  { id: 'appearance', label: '形象与背景', icon: <SkinOutlined /> },
+  { id: 'voice', label: '声音设置', icon: <AudioOutlined /> },
+  { id: 'knowledge', label: '关联知识库', icon: <BookOutlined /> },
+  { id: 'dialogue', label: '话术与讲解', icon: <CommentOutlined /> },
 ];
 
 const emptyWord = (): TriggerWordItem => ({ word: '', sensitivity: 0.6 });
@@ -114,7 +115,7 @@ export const DigitalHumanFormPage: React.FC = () => {
   };
 
   const wordEditor = (label: string, words: TriggerWordItem[], onChange: (next: TriggerWordItem[]) => void) => (
-    <div style={{ display: 'grid', gap: 8 }}>
+    <div className="admin-repeat-fields">
       {words.map((word, index) => (
         <Space key={`${label}-${index}`} wrap>
           <Input
@@ -145,14 +146,14 @@ export const DigitalHumanFormPage: React.FC = () => {
           <Button size="small" danger onClick={() => onChange(words.filter((_, i) => i !== index))}>删除</Button>
         </Space>
       ))}
-      <Button size="small" onClick={() => onChange([...words, emptyWord()])}>+ 添加</Button>
+      <Button size="small" icon={<PlusOutlined />} onClick={() => onChange([...words, emptyWord()])}>添加{label}</Button>
     </div>
   );
 
   const lineEditor = (label: string, lines: string[], onChange: (next: string[]) => void, maxLength: number) => (
-    <div style={{ display: 'grid', gap: 8 }}>
+    <div className="admin-repeat-fields">
       {lines.map((line, index) => (
-        <Space key={`${label}-${index}`} style={{ width: '100%' }}>
+        <Space key={`${label}-${index}`} className="admin-line-editor">
           <Input.TextArea
             rows={2}
             value={line}
@@ -167,51 +168,45 @@ export const DigitalHumanFormPage: React.FC = () => {
           <Button size="small" danger onClick={() => onChange(lines.filter((_, i) => i !== index))}>删除</Button>
         </Space>
       ))}
-      <Button size="small" onClick={() => onChange([...lines, ''])}>+ 添加</Button>
+      <Button size="small" icon={<PlusOutlined />} onClick={() => onChange([...lines, ''])}>添加{label.split('，')[0]}</Button>
     </div>
   );
 
   return (
-    <div className="hp-client-body" style={{ paddingTop: 0 }}>
+    <div className="admin-human-form">
       {contextHolder}
       <div className="hp-client-wrap">
-        <div className="hp-page-head">
-          <div>
-            <div className="hp-eyebrow">ADMIN · A4 / DIGITAL HUMAN FORM</div>
-            <h1 className="hp-page-title" style={{ marginTop: 6 }}>{id ? '编辑数字人' : '添加数字人'}</h1>
-            <p className="hp-page-sub">按基本、外观、声音、知识、话术与讲解五组配置。字段规格来自技术方案 5.3。</p>
-          </div>
+        <div className="admin-form-head">
+          <h1>{id ? '编辑数字人' : '添加数字人'}</h1>
           <Space wrap>
             <Link to="/admin/digital-humans"><Button>取消</Button></Link>
-            <Button type="primary" onClick={save}>保存数字人</Button>
+            <Button type="primary" icon={<SaveOutlined />} onClick={save}>保存数字人</Button>
           </Space>
         </div>
 
-        <div className="hp-viewer-grid" style={{ gridTemplateColumns: '214px minmax(0,1fr)' }}>
-          <Card className="hp-white-panel" style={{ position: 'sticky', top: 14 }}>
-            <Typography.Text strong>表单分组</Typography.Text>
-            <div style={{ display: 'grid', gap: 4, marginTop: 10 }}>
-              {GROUPS.map((group) => (
-                <a key={group.id} href={`#${group.id}`} className="hp-btn hp-btn--sm" style={{ justifyContent: 'space-between' }}>
-                  <span>{group.label}</span><span className="hp-mono">{group.count}</span>
-                </a>
-              ))}
-            </div>
-          </Card>
+        <div className="admin-form-layout">
+          <nav className="admin-form-nav" aria-label="数字人配置分组">
+            {GROUPS.map((group) => (
+              <a key={group.id} href={`#${group.id}`}>
+                {group.icon}{group.label}
+              </a>
+            ))}
+          </nav>
 
-          <div style={{ display: 'grid', gap: 14, minWidth: 0 }}>
-            <Card className="hp-white-panel" id="basic" title="基本">
+          <div className="admin-form-sections">
+            <Card id="basic" title="基本信息">
               <div className="hp-form-grid">
-                <label>预览图 URL</label>
-                <Input value={form.previewUrl} onChange={(e) => set('previewUrl', e.target.value)} placeholder="jpg / jpeg / png · ≤2MB" />
-                <label>名称</label>
-                <Input value={form.name} maxLength={10} onChange={(e) => set('name', e.target.value)} placeholder="≤10 字，必填" />
-                <label>描述</label>
-                <Input value={form.description ?? ''} maxLength={50} onChange={(e) => set('description', e.target.value)} placeholder="≤50 字，选填" />
-                <label>设定</label>
-                <Input.TextArea rows={5} value={form.persona} maxLength={2000} onChange={(e) => set('persona', e.target.value)} placeholder="≤2000 字" />
-                <label>归属</label>
+                <label htmlFor="human-preview">预览图 URL</label>
+                <Input id="human-preview" value={form.previewUrl} onChange={(e) => set('previewUrl', e.target.value)} placeholder="输入 JPG、JPEG 或 PNG 图片地址，图片不超过 2 MB" />
+                <label htmlFor="human-name">名称 <span className="admin-required">*</span></label>
+                <Input id="human-name" aria-required value={form.name} maxLength={10} onChange={(e) => set('name', e.target.value)} placeholder="为数字人命名，最多 10 字" />
+                <label htmlFor="human-description">描述</label>
+                <Input id="human-description" value={form.description ?? ''} maxLength={50} onChange={(e) => set('description', e.target.value)} placeholder="简短介绍数字人的用途，最多 50 字（选填）" />
+                <label htmlFor="human-persona">角色设定</label>
+                <Input.TextArea id="human-persona" rows={5} value={form.persona} maxLength={2000} onChange={(e) => set('persona', e.target.value)} placeholder="描述数字人的身份、专业领域和表达风格，最多 2000 字" />
+                <label htmlFor="human-owner">归属</label>
                 <Select
+                  id="human-owner"
                   value={form.ownerType}
                   onChange={(value) => set('ownerType', value)}
                   options={[{ value: 'system', label: '系统数字人' }, { value: 'user', label: '用户数字人' }]}
@@ -219,30 +214,30 @@ export const DigitalHumanFormPage: React.FC = () => {
               </div>
             </Card>
 
-            <Card className="hp-white-panel" id="appearance" title="外观">
+            <Card id="appearance" title="形象与背景">
               <div className="hp-form-grid">
-                <label>形象</label>
-                <Select value={form.avatarId} onChange={(value) => set('avatarId', value)} options={avatars.map((a) => ({ value: a.id, label: a.name }))} />
-                <label>背景</label>
-                <Select value={form.backgroundId} onChange={(value) => set('backgroundId', value)} options={backgrounds.map((b) => ({ value: b.id, label: b.name }))} />
+                <label htmlFor="human-avatar">形象</label>
+                <Select id="human-avatar" value={form.avatarId} onChange={(value) => set('avatarId', value)} options={avatars.map((a) => ({ value: a.id, label: a.name }))} />
+                <label htmlFor="human-background">背景</label>
+                <Select id="human-background" value={form.backgroundId} onChange={(value) => set('backgroundId', value)} options={backgrounds.map((b) => ({ value: b.id, label: b.name }))} />
               </div>
             </Card>
 
-            <Card className="hp-white-panel" id="voice" title="声音">
+            <Card id="voice" title="声音设置">
               <div className="hp-form-grid">
-                <label>音色</label>
-                <Select value={form.voiceId} onChange={(value) => set('voiceId', value)} options={voices.map((v) => ({ value: v.id, label: v.name }))} />
-                <label>语速（0.5–2.0）</label>
-                <InputNumber min={0.5} max={2} step={0.05} value={form.speechRate} onChange={(value) => set('speechRate', value ?? 1)} />
-                <label>音高（0.5–2.0）</label>
-                <InputNumber min={0.5} max={2} step={0.05} value={form.pitch} onChange={(value) => set('pitch', value ?? 1)} />
+                <label htmlFor="human-voice">音色</label>
+                <Select id="human-voice" value={form.voiceId} onChange={(value) => set('voiceId', value)} options={voices.map((v) => ({ value: v.id, label: v.name }))} />
+                <label htmlFor="human-rate">语速（0.5–2.0）</label>
+                <InputNumber id="human-rate" min={0.5} max={2} step={0.05} value={form.speechRate} onChange={(value) => set('speechRate', value ?? 1)} />
+                <label htmlFor="human-pitch">音高（0.5–2.0）</label>
+                <InputNumber id="human-pitch" min={0.5} max={2} step={0.05} value={form.pitch} onChange={(value) => set('pitch', value ?? 1)} />
                 <Space>
                   <Button size="small" onClick={() => setForm((prev) => ({ ...prev, speechRate: 1, pitch: 1 }))}>恢复默认</Button>
                 </Space>
               </div>
             </Card>
 
-            <Card className="hp-white-panel" id="knowledge" title="知识">
+            <Card id="knowledge" title="关联知识库">
               <Typography.Paragraph>可同时接入文档知识库与问答知识库。</Typography.Paragraph>
               <Checkbox.Group
                 value={form.knowledgeBaseIds}
@@ -251,7 +246,7 @@ export const DigitalHumanFormPage: React.FC = () => {
               />
             </Card>
 
-            <Card className="hp-white-panel" id="dialogue" title="话术与讲解">
+            <Card id="dialogue" title="话术与讲解">
               <div style={{ display: 'grid', gap: 16 }}>
                 <div><Typography.Text strong>唤醒词</Typography.Text>{wordEditor('唤醒词', form.wakeWords, (v) => set('wakeWords', v))}</div>
                 <Divider style={{ margin: 0 }} />

@@ -1,0 +1,375 @@
+/* 限定在管理端，局部覆盖 hupo-antd 的高优先级样式。 */
+.hupo-ui .amber-admin {
+  --hp-bg: #f4f7fd;
+  --hp-ink: #18294d;
+  --hp-accent: #445ee9;
+  --hp-line: #e6ebf5;
+  --hp-line-2: #dce4f0;
+  --hp-surface-2: #f4f7fd;
+  --hp-surface-3: #f7f9fd;
+  --hp-radius-xl: 16px;
+  --hp-radius: 10px;
+  --hp-shadow-1: 0 4px 18px #223e7707;
+  --admin-muted: #637493;
+  --admin-bar-height: 68px;
+  --admin-padding: 24px;
+  background: var(--hp-bg);
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: var(--hp-ink);
+}
+
+.amber-admin > .ant-layout { min-width: 0; }
+.amber-admin .ant-layout-content { padding: var(--admin-padding); }
+.hupo-ui .amber-admin .ant-layout-sider {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  min-height: 0 !important;
+  background: white;
+  border: 0 !important;
+  border-right: 1px solid var(--hp-line) !important;
+  border-radius: 0 !important;
+  box-shadow: 3px 0 18px #29417003 !important;
+}
+
+.amber-admin .ant-layout-sider-children {
+  display: flex;
+  flex-direction: column;
+}
+.amber-admin .admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--hp-ink);
+}
+.amber-admin .ant-layout-sider .admin-brand {
+  flex: 0 0 var(--admin-bar-height);
+  padding-inline: 23px;
+}
+.amber-admin .admin-navigation {
+  overflow: auto;
+  padding: 12px 0 20px;
+  scrollbar-width: thin;
+  scrollbar-color: #e0e6f3 transparent;
+  overscroll-behavior: contain;
+}
+.hupo-ui .amber-admin .admin-navigation .ant-menu {
+  padding: 0;
+  border-inline-end: 0;
+}
+.amber-admin .admin-navigation .ant-menu-item-selected {
+  font-weight: 600;
+  background: linear-gradient(110deg, #e7eeff, #f3f1ff);
+}
+.amber-admin .admin-navigation .ant-menu-inline .ant-menu-sub {
+  padding: 0;
+}
+.amber-admin .admin-navigation .ant-menu-inline .ant-menu-sub .ant-menu-item {
+  height: 36px;
+  line-height: 36px;
+  font-size: 13px;
+  padding-inline-start: 47px !important;
+}
+.amber-admin .admin-navigation .ant-menu-sub .ant-menu-item::before {
+  content: '';
+  position: absolute;
+  left: 26px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .55;
+}
+
+/* 顶栏 */
+.hupo-ui .amber-admin .admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: var(--admin-bar-height);
+  line-height: 1.45;
+  background: white;
+  border-bottom: 1px solid var(--hp-line);
+  padding-inline: var(--admin-padding);
+  color: var(--hp-ink);
+}
+.amber-admin :is(.admin-breadcrumb, .admin-actions, .admin-account) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+.amber-admin .admin-breadcrumb { color: var(--admin-muted); min-width: 0; }
+.amber-admin .admin-breadcrumb > .anticon-right { font-size: 10px; color: #9faeca; }
+.amber-admin .admin-breadcrumb strong { color: var(--hp-ink); font-weight: 600; font-size: 15px; }
+.amber-admin .admin-topbar .ant-btn.ant-btn-text {
+  flex: none;
+  width: 36px;
+  height: 36px !important;
+  color: #617393 !important;
+  font-size: 18px;
+}
+.amber-admin .admin-topbar .ant-btn.ant-btn-text:hover,
+.amber-admin .admin-topbar .admin-open-client.ant-btn {
+  border-color: transparent !important;
+  background: #edf2ff !important;
+  color: #3955d8 !important;
+  box-shadow: none !important;
+}
+.amber-admin .admin-topbar .admin-open-client.ant-btn {
+  height: 36px !important;
+  padding: 0 14px;
+}
+.amber-admin .admin-topbar .admin-open-client.ant-btn:hover { background: #dce6ff !important; }
+.amber-admin .admin-account {
+  gap: 10px;
+  margin-inline-start: 8px;
+  padding-inline-start: 20px;
+  border-inline-start: 1px solid var(--hp-line);
+  font-weight: 500;
+}
+.amber-admin .admin-account .hp-ellipsis { max-width: 10em; }
+.amber-admin .admin-account .ant-avatar {
+  color: #435ed9 !important;
+  background: linear-gradient(130deg, #d8eeff, #e5deff) !important;
+  font-weight: 600;
+}
+
+/* 管理列表与长表单共用控件 */
+.amber-admin .admin-content .ant-btn {
+  color: #405372 !important;
+  box-shadow: none !important;
+}
+.amber-admin .admin-content .ant-btn-default:not(:disabled):hover {
+  color: var(--hp-accent) !important;
+  border-color: #93a4ff !important;
+}
+.amber-admin .admin-content .ant-btn-primary {
+  color: white !important;
+  border: 0 !important;
+  background: linear-gradient(110deg, #3e61e9, #6257ed) !important;
+  box-shadow: 0 4px 12px #445ee92b !important;
+}
+.amber-admin .admin-content .ant-btn-primary:not(:disabled):hover { filter: brightness(1.08); }
+.amber-admin .admin-content .ant-btn-disabled,
+.amber-admin .admin-content .ant-btn:disabled { cursor: not-allowed; opacity: .55; }
+.amber-admin .admin-content .ant-btn-link {
+  padding: 0 4px !important;
+  color: #3c58d6 !important;
+}
+.amber-admin .admin-content .ant-btn-dangerous { color: #cc3e50 !important; }
+.amber-admin .admin-content .ant-btn-link:not(:disabled):hover { text-decoration: underline; }
+.amber-admin .admin-content :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number) {
+  color: #26395c !important;
+  background: white !important;
+  border: 1px solid var(--hp-line-2) !important;
+  box-shadow: none !important;
+}
+.amber-admin .admin-content :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number):hover {
+  border-color: #9facf6 !important;
+}
+.amber-admin .admin-content :is(.ant-input, .ant-input-affix-wrapper, .ant-input-number):focus-within {
+  border-color: var(--hp-accent) !important;
+  box-shadow: 0 0 0 3px #445ee915 !important;
+}
+.amber-admin .admin-content .ant-input-affix-wrapper .ant-input {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0;
+}
+.amber-admin .admin-content .ant-input::placeholder,
+.amber-admin .admin-content .ant-input-affix-wrapper input::placeholder {
+  color: #8291aa !important;
+  opacity: 1;
+}
+.amber-admin .admin-content .ant-input-prefix { color: #7787a4; margin-inline-end: 8px; }
+
+/* 八个列表页均以纵向 Space 包裹标题、筛选项和表格，保持各自的业务组件不变。 */
+.amber-admin .admin-content > .ant-space-vertical {
+  display: flex;
+  gap: 20px;
+  padding: var(--admin-padding);
+  background: white;
+  border: 1px solid var(--hp-line);
+  border-radius: var(--hp-radius-xl);
+  box-shadow: var(--hp-shadow-1);
+}
+.amber-admin .admin-content > .ant-space-vertical > .ant-space-item { min-width: 0; }
+.amber-admin .admin-content > .ant-space-vertical > .ant-space-item:empty { display: none; }
+.amber-admin .admin-content .ant-space-item > div:has(> h4.ant-typography) {
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.amber-admin .admin-content h4.ant-typography { font-size: 21px; font-weight: 650; }
+.amber-admin .admin-content .ant-tabs-nav { margin: 0; }
+.amber-admin .admin-content .ant-tabs-tab { padding: 6px 2px 13px; color: var(--admin-muted); }
+.amber-admin .admin-content .ant-tabs-tab-active .ant-tabs-tab-btn { font-weight: 600; }
+.amber-admin .admin-content .ant-table-content {
+  overflow-x: auto;
+  border-radius: 12px;
+  scrollbar-width: thin;
+}
+.amber-admin .admin-content .ant-table-content > table { min-width: 820px; }
+.amber-admin .admin-content .ant-table-thead > tr > th {
+  background: #f4f7fd !important;
+  color: #61718e !important;
+  padding: 13px 16px;
+  white-space: nowrap;
+}
+.amber-admin .admin-content .ant-table-thead > tr > th::before { display: none; }
+.amber-admin .admin-content .ant-table-tbody > tr > td {
+  background: white !important;
+  color: #445676 !important;
+  padding: 14px 16px;
+}
+.amber-admin .admin-content .ant-table-tbody > tr > td:first-child {
+  font-weight: 600;
+  color: var(--hp-ink) !important;
+}
+.amber-admin .admin-content .ant-table-tbody > tr:hover > td { background: #f8faff !important; }
+.amber-admin .admin-content .ant-table-pagination { margin-bottom: 0; }
+.amber-admin .admin-content .ant-table-cell .ant-tag {
+  border: 0 !important;
+  color: #546887 !important;
+  padding: 3px 9px;
+  margin-inline-end: 0;
+  line-height: 18px;
+}
+.amber-admin .admin-content .ant-table-cell :is(.ant-tag-blue, .ant-tag-geekblue) {
+  color: #4059d4 !important;
+  background: #edf1ff !important;
+}
+.amber-admin .admin-content .ant-table-cell :is(.ant-tag-success, .ant-tag-green) {
+  color: #078362 !important;
+  background: #e6f8f2 !important;
+}
+.amber-admin .admin-content .ant-table-cell .ant-tag-success::before {
+  content: '';
+  display: inline-block;
+  margin-right: 5px;
+  width: 6px;
+  height: 6px;
+  vertical-align: 2px;
+  background: #14b48a;
+  border-radius: 50%;
+}
+.amber-admin .admin-content .ant-table-cell .ant-tag-red {
+  color: #a05d08 !important;
+  background: #fff2dd !important;
+}
+
+/* 锚点定位给固定导航和表单操作栏留出空间。 */
+.amber-admin .admin-form-head {
+  position: sticky;
+  top: var(--admin-bar-height);
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 18px 0;
+  margin-top: calc(-1 * var(--admin-padding));
+  background: var(--hp-bg);
+}
+.amber-admin .admin-form-head h1 { font-size: 23px; color: var(--hp-ink); }
+.amber-admin .admin-form-layout {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+.amber-admin .admin-form-nav {
+  position: sticky;
+  top: calc(var(--admin-bar-height) + 76px);
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  background: white;
+  border: 1px solid var(--hp-line);
+  border-radius: 16px;
+  box-shadow: var(--hp-shadow-1);
+}
+.amber-admin .admin-form-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  color: #485c80;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.amber-admin .admin-form-nav .anticon { font-size: 16px; }
+.amber-admin .admin-form-nav a:is(:hover, :focus-visible) {
+  color: var(--hp-accent);
+  background: #edf1ff;
+}
+.amber-admin .admin-form-sections { display: grid; gap: 16px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.amber-admin .admin-form-sections .ant-card { scroll-margin-top: calc(var(--admin-bar-height) + 76px); }
+.amber-admin .admin-form-sections .ant-card:target { border-color: #b0c2ff !important; }
+.amber-admin .admin-form-sections .ant-card-head-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+}
+.amber-admin .admin-form-sections .ant-card-head-title::before {
+  content: '';
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
+  background: linear-gradient(var(--hp-accent), #8c74ff);
+}
+.amber-admin .admin-form-sections .ant-card-body { padding: var(--admin-padding) !important; }
+.amber-admin .admin-required { color: #cf394b; }
+.amber-admin .admin-form-sections .hp-form-grid { gap: 16px; grid-template-columns: 122px minmax(0, 1fr); }
+.amber-admin .admin-form-sections .hp-form-grid label { font-size: 14px; color: #425576; }
+.amber-admin .admin-form-sections .hp-form-grid > .ant-space { grid-column: 2; }
+.amber-admin .admin-form-sections .ant-checkbox-group { gap: 12px; }
+.amber-admin .admin-repeat-fields { display: grid; gap: 10px; margin-top: 10px; }
+.amber-admin .admin-repeat-fields > .ant-btn { justify-self: start; }
+.amber-admin .admin-line-editor .ant-space-item:first-child { flex: 1; }
+
+@media (max-width: 991px) {
+  .hupo-ui .amber-admin { --admin-padding: 16px; --admin-bar-height: 60px; }
+  .amber-admin .admin-form-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .amber-admin .admin-form-nav {
+    position: static;
+    display: flex;
+    padding: 6px;
+    overflow-x: auto;
+  }
+}
+@media (max-width: 640px) {
+  .hupo-ui .amber-admin { --admin-padding: 12px; }
+  .amber-admin .admin-account { margin: 0; padding: 0; border: 0; }
+  .amber-admin .admin-account .hp-ellipsis,
+  .amber-admin .admin-topbar .admin-open-client > span:last-child { display: none; }
+  .amber-admin .admin-topbar .admin-open-client.ant-btn { width: 36px; padding: 0; font-size: 17px; }
+  .amber-admin :is(.admin-breadcrumb, .admin-actions) { gap: 8px; }
+  .amber-admin .admin-content h4.ant-typography { font-size: 18px; }
+  .amber-admin .admin-content > .ant-space-vertical > .ant-space-item > .ant-space > .ant-space-item,
+  .amber-admin .admin-content > .ant-space-vertical > .ant-space-item > .ant-space .ant-input-affix-wrapper {
+    width: 100% !important;
+  }
+  .amber-admin .admin-form-head { gap: 8px; }
+  .amber-admin .admin-form-head h1 { font-size: 17px; }
+  .amber-admin .admin-form-head .ant-btn { padding-inline: 10px; }
+  .amber-admin .admin-form-sections .hp-form-grid { gap: 8px; grid-template-columns: minmax(0, 1fr); }
+  .amber-admin .admin-form-sections .hp-form-grid > .ant-space { grid-column: 1; }
+  .amber-admin .admin-form-sections .ant-card { scroll-margin-top: calc(var(--admin-bar-height) + 110px); }
+}

@@ -1,8 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Checkbox, Form, Input, Segmented, message } from 'antd';
+import {
+  ArrowRightOutlined, ControlOutlined, DesktopOutlined, LoadingOutlined,
+  LockOutlined, SafetyCertificateOutlined, UserOutlined,
+} from '@ant-design/icons';
 import { useAuth } from '@/contexts/AuthContext';
 import { loadClientCredential } from '@/utils/storage';
+import amberMark from '@/assets/amber-mark.svg';
+import '@/styles/login.css';
 
 interface LoginFormValues {
   account: string;
@@ -10,9 +16,7 @@ interface LoginFormValues {
   remember30Days: boolean;
 }
 
-const BRAND_POINTS = ['数字人对话', '讲解模式', '资源查看', '触屏 + 语音'];
-
-/** 统一单点登录页：保留原有登录逻辑，只换成白拟物视觉。 */
+/** 客户端和管理端共用登录入口。 */
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const { login, isAuthenticated } = useAuth();
@@ -51,75 +55,77 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="hp-auth-page">
+    <main className="amber-login">
       {contextHolder}
-      <div className="hp-auth-shell">
-        <section className="hp-auth-visual">
-          <a className="hp-brand" href="/login">
-            <span className="hp-logo" aria-hidden="true" />
-            <span><b>琥珀</b><small>AI 数字人</small></span>
-          </a>
-
-          <div className="hp-auth-copy">
-            <div className="hp-eyebrow">HUPO AI DIGITAL HUMAN · SIGN IN</div>
-            <h1>让每一次接待，<br />都有一个听得见的回答。</h1>
-            <p>登录后自动进入资源加载与待机画面。账号与密码保存在本地，下次启动自动登录。</p>
-            <div className="hp-chips">
-              {BRAND_POINTS.map((point) => <span className="hp-tag" key={point}>{point}</span>)}
-            </div>
+      <section className="amber-portrait" aria-label="琥珀 AI 数字人">
+        <a className="amber-wordmark" href="/login">
+          <img src={amberMark} alt="" width="44" height="44" />
+          琥珀 AI 数字人
+        </a>
+        <div className="amber-intro">
+          <div className="amber-voiceprint" aria-hidden="true">
+            <i /><i /><i /><i /><i /><i /><i /><i /><i />
           </div>
+          <h2>你好，我是小珀</h2>
+          <p>你的 AI 数字人助手，随时为你解答与讲解。</p>
+        </div>
+      </section>
 
-          <div className="hp-auth-panel" aria-label="系统概览">
-            <div className="hp-auth-panel-row"><span>终端形态</span><b>一体机 / 全屏</b></div>
-            <div className="hp-auth-panel-row"><span>连接目标</span><b>Fay 5.6 + UE5</b></div>
-            <div className="hp-auth-panel-row"><span>数字人区域</span><b>后端占位</b></div>
-            <div className="hp-auth-panel-row"><span>联调模式</span><b>{import.meta.env.VITE_USE_MOCK !== 'false' ? '本地 Mock' : '真实后端'}</b></div>
-          </div>
-        </section>
-
-        <section className="hp-auth-form">
-          <div className="hp-auth-form-head">
-            <div className="hp-eyebrow">欢迎回来</div>
-            <h2>登录客户端 / 管理端</h2>
-            <p>管理员与用户共用一个登录入口，按账号权限进入对应模块。</p>
-          </div>
+      <section className="amber-signin" aria-labelledby="signin-title">
+        <div className="amber-credentials">
+          <header>
+            <h1 id="signin-title">欢迎回来</h1>
+            <p>{terminal === 'client' ? '登录客户端，开始与数字人对话' : '登录管理端，进入你的工作台'}</p>
+          </header>
 
           <Segmented<'client' | 'admin'>
             block
             value={terminal}
             onChange={setTerminal}
             options={[
-              { label: '客户端入口', value: 'client' },
-              { label: '管理端入口', value: 'admin' },
+              { label: '客户端', value: 'client', icon: <DesktopOutlined aria-hidden="true" /> },
+              { label: '管理端', value: 'admin', icon: <ControlOutlined aria-hidden="true" /> },
             ]}
           />
 
-          <Form<LoginFormValues> form={form} layout="vertical" initialValues={{ account: 'admin', password: '123456', remember30Days: true }} onFinish={onFinish}>
+          <Form<LoginFormValues>
+            form={form}
+            layout="vertical"
+            requiredMark={false}
+            initialValues={{ account: 'admin', password: '123456', remember30Days: true }}
+            onFinish={onFinish}
+          >
             <Form.Item name="account" label="账号" rules={[{ required: true, message: '请输入账号' }]}>
-              <Input size="large" placeholder="请输入账号" autoComplete="username" />
+              <Input size="large" prefix={<UserOutlined />} placeholder="请输入账号" autoComplete="username" />
             </Form.Item>
             <Form.Item name="password" label="密码" rules={[{ required: true, message: '请输入密码' }]}>
-              <Input.Password size="large" placeholder="请输入密码" autoComplete="current-password" />
+              <Input.Password size="large" prefix={<LockOutlined />} placeholder="请输入密码" autoComplete="current-password" />
             </Form.Item>
-            <Form.Item name="remember30Days" valuePropName="checked">
+            <Form.Item className="amber-remember" name="remember30Days" valuePropName="checked">
               <Checkbox>{terminal === 'client' ? '记住账号与密码，下次自动登录' : '30 天内免登录'}</Checkbox>
             </Form.Item>
-            <button className="hp-btn hp-btn--primary hp-btn-block" type="submit" disabled={loading}>
-              {loading ? '正在登录…' : terminal === 'client' ? '登录并继续加载' : '登录管理后台'}
+            <button className="amber-submit" type="submit" disabled={loading}>
+              {loading ? <>正在登录 <LoadingOutlined aria-hidden="true" /></> : <>登录 <ArrowRightOutlined aria-hidden="true" /></>}
             </button>
           </Form>
 
-          <div className="hp-auth-demo">
-            <b>联调演示快捷填充</b>
-            <div className="hp-row" style={{ marginTop: 8 }}>
-              <button type="button" className="hp-btn hp-btn--sm" onClick={() => fillDemo('admin', '123456', 'admin')}>管理员</button>
-              <button type="button" className="hp-btn hp-btn--sm" onClick={() => fillDemo('teacher01', '123456', 'admin')}>用户工作台</button>
-              <button type="button" className="hp-btn hp-btn--sm" onClick={() => fillDemo('teacher01', '123456', 'client')}>3D 客户端</button>
+          <div className="amber-demo">
+            <p>快速填充演示账号</p>
+            <div>
+              <button type="button" onClick={() => fillDemo('teacher01', '123456', 'client')}>
+                <DesktopOutlined aria-hidden="true" />3D 客户端
+              </button>
+              <button type="button" onClick={() => fillDemo('teacher01', '123456', 'admin')}>
+                <UserOutlined aria-hidden="true" />用户工作台
+              </button>
+              <button type="button" onClick={() => fillDemo('admin', '123456', 'admin')}>
+                <SafetyCertificateOutlined aria-hidden="true" />管理员
+              </button>
             </div>
           </div>
-        </section>
-      </div>
-    </div>
+        </div>
+      </section>
+    </main>
   );
 };
 

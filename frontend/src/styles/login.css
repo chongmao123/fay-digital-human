@@ -1,0 +1,215 @@
+/* 只影响登录入口，保留其他路由的 Ant Design 主题。 */
+.amber-login {
+  --login-accent: #4159e4;
+  display: grid;
+  grid-template-columns: 54fr 46fr;
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: #17233d;
+  background: #fff;
+}
+
+.amber-portrait {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: clamp(28px, 3.2vw, 68px) clamp(32px, 4vw, 90px) clamp(48px, 8vh, 120px);
+  background:
+    linear-gradient(15deg, rgba(22, 40, 124, .86), rgba(35, 53, 153, .46) 19%, transparent 41%),
+    radial-gradient(ellipse 60% 42% at top left, #eff7ffe6, transparent),
+    url('../assets/amber-guide.webp') 56% top / cover no-repeat #b2cbff;
+}
+
+.amber-wordmark {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  color: #152853;
+  font-size: clamp(21px, 1.7vw, 32px);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.amber-intro {
+  color: white;
+  text-shadow: 0 2px 16px #182e7936;
+}
+
+.amber-intro h2 { font-size: clamp(36px, 3.4vw, 72px); line-height: 1.4; }
+.amber-intro p { font-size: clamp(16px, 1.25vw, 23px); margin-top: 10px; letter-spacing: .05em; }
+
+.amber-voiceprint {
+  display: flex;
+  gap: 4px;
+  height: 36px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.amber-voiceprint i { height: 7px; width: 4px; border-radius: 4px; background: currentColor; }
+.amber-voiceprint i:nth-child(even) { height: 16px; }
+.amber-voiceprint i:nth-child(3), .amber-voiceprint i:nth-child(7) { height: 25px; }
+.amber-voiceprint i:nth-child(5) { height: 34px; background: #ffc674; }
+
+.amber-signin {
+  display: grid;
+  place-items: center;
+  padding: clamp(32px, 5vh, 72px) 9%;
+  min-width: 0;
+}
+
+.amber-credentials { width: min(100%, clamp(396px, 29vw, 480px)); min-width: 0; }
+.amber-credentials h1 { font-size: clamp(32px, 2.45vw, 44px); line-height: 1.35; }
+.amber-credentials header p { margin: 9px 0 30px; color: #64728c; font-size: 16px; }
+.amber-credentials .ant-form { margin-top: 26px; }
+.amber-credentials .ant-form-item { margin-bottom: 20px; }
+.amber-credentials .ant-form-item label { color: #283550; font-weight: 500; }
+.amber-credentials .amber-remember label { color: #596681; font-size: 14px; font-weight: 400; }
+.amber-credentials .amber-remember { margin-top: -7px; margin-bottom: 22px; }
+
+.amber-login .amber-credentials .ant-segmented {
+  padding: 5px !important;
+  background: #f0f3fa !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 13px !important;
+}
+
+.amber-login .amber-credentials .ant-segmented :is(.ant-segmented-item, .ant-segmented-thumb) {
+  border-radius: 9px !important;
+}
+
+.amber-login .ant-segmented .ant-segmented-item-label {
+  line-height: 42px;
+  font-weight: 500;
+  color: #65708a !important;
+}
+
+.amber-login .ant-segmented-item-selected .ant-segmented-item-label {
+  color: var(--login-accent) !important;
+  font-weight: 600;
+}
+
+.amber-login .ant-segmented-item-icon { font-size: 17px; }
+.amber-login .amber-credentials .ant-input-affix-wrapper {
+  font-size: 16px;
+  background: #fff !important;
+  height: 52px;
+  padding: 0 16px;
+  box-shadow: none !important;
+  border: 1px solid #dbe1ef !important;
+}
+
+.amber-login .ant-input-prefix { color: #7b89a6; margin-inline-end: 12px; font-size: 18px; }
+.amber-login .amber-credentials .ant-input-affix-wrapper:hover { border-color: #98a6f8 !important; }
+.amber-login .amber-credentials .ant-input-affix-wrapper:focus-within {
+  border-color: var(--login-accent) !important;
+  box-shadow: 0 0 0 3px #4361ee1a !important;
+}
+.amber-login .amber-credentials .ant-form-item-has-error .ant-input-affix-wrapper {
+  border-color: #ea5656 !important;
+}
+
+.amber-login .ant-input-affix-wrapper input.ant-input {
+  background: transparent !important;
+  color: #1b2947 !important;
+  box-shadow: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  outline: none;
+}
+
+.amber-login .amber-submit {
+  width: 100%;
+  height: 52px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(105deg, #365fea 4%, #6354eb 98%);
+  color: #fff;
+  border-radius: 12px;
+  border: none;
+  box-shadow: 0 9px 20px -7px #455de86b;
+  font-size: 17px;
+  font-weight: 600;
+  transition: box-shadow .18s, transform .18s;
+}
+
+.amber-submit:not(:disabled):hover { box-shadow: 0 10px 25px -5px #455de893; transform: translateY(-1px); }
+.amber-submit:disabled { opacity: .7; cursor: progress; }
+.amber-demo { margin-top: clamp(32px, 5vh, 60px); }
+.amber-demo p {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 17px;
+  font-size: 13px;
+  color: #748098;
+}
+.amber-demo p::before, .amber-demo p::after { content: ''; flex: 1; height: 1px; background: #e6eaf2; }
+.amber-demo > div { display: flex; gap: 10px; }
+.amber-demo button {
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 14px;
+  color: #455475;
+  background: #fafbfe;
+  border: 1px solid #e4e9f3;
+  border-radius: 10px;
+  padding: 10px 6px;
+  transition: background .15s, border-color .15s;
+}
+.amber-demo .anticon { color: #6479db; font-size: 16px; }
+.amber-demo button:hover { color: var(--login-accent); border-color: #b5c2f7; background: #f0f4ff; }
+
+@media (max-width: 1060px) {
+  .amber-login { grid-template-columns: minmax(0, 1fr) 455px; }
+  .amber-signin { padding-inline: 38px; }
+  .amber-portrait { background-position-x: 62%; }
+}
+
+@media (max-width: 840px), (max-aspect-ratio: 4/5) {
+  .amber-login { display: flex; flex-direction: column; }
+  .amber-portrait {
+    min-height: clamp(180px, 23svh, 60vw);
+    padding: 22px 6%;
+    background:
+      linear-gradient(90deg, #d7e7ff 5%, #d4e2ff 26%, transparent 60%),
+      url('../assets/amber-guide.webp') right 12% / 79% auto no-repeat #d7e7ff;
+  }
+  .amber-portrait .amber-wordmark { font-size: 18px; gap: 6px; }
+  .amber-wordmark img { width: 32px; height: 32px; }
+  .amber-intro { text-shadow: none; color: #1e3563; }
+  .amber-intro h2 { font-size: clamp(20px, 4.6vw, 30px); }
+  .amber-voiceprint, .amber-intro p { display: none; }
+  .amber-signin { flex: 1; padding: 28px 6%; }
+  .amber-credentials h1 { font-size: 27px; }
+  .amber-credentials header p { margin: 6px 0 18px; font-size: 14px; }
+  .amber-credentials .ant-form { margin-top: 18px; }
+  .amber-credentials .ant-form-item { margin-bottom: 16px; }
+  .amber-demo { margin-top: 28px; }
+}
+
+@media (min-width: 510px) and (max-width: 840px), (min-width: 510px) and (max-aspect-ratio: 4/5) {
+  .amber-portrait {
+    min-height: 40vw;
+    background-size: 100% 100%, 63% auto;
+    background-image: linear-gradient(90deg, #d7e7ff 38%, transparent 63%), url('../assets/amber-guide.webp');
+  }
+}
+
+@media (max-width: 430px) {
+  .amber-demo > div { gap: 6px; }
+  .amber-demo button { font-size: 13px; flex-direction: column; gap: 4px; }
+}
+
+@media (max-width: 360px) {
+  .amber-portrait { padding-inline: 4%; }
+  .amber-portrait .amber-wordmark { font-size: 15px; }
+  .amber-intro h2 { font-size: 18px; }
+}

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AudioOutlined, SendOutlined, SoundOutlined, StopOutlined } from '@ant-design/icons';
-import { Alert, Button, Input, Space, Tag, Typography } from 'antd';
+import { Alert, Button, Input, Space } from 'antd';
 import type { ChatMessage, DialogueMode, DialogueState } from '@/types/client';
 import type { DigitalHumanConfig, ResourceItem } from '@/types/digitalHuman';
 
@@ -17,12 +17,12 @@ interface DialoguePanelProps {
   onOpenResource: (resource: ResourceItem) => void;
 }
 
-const STATE_LABEL: Record<DialogueState, { text: string; color: string }> = {
-  idle: { text: '待机中', color: 'default' },
-  greeting: { text: '打招呼', color: 'cyan' },
-  listening: { text: '聆听中', color: 'green' },
-  thinking: { text: '思考中', color: 'processing' },
-  replying: { text: '回复讲解中', color: 'blue' },
+const STATE_LABEL: Record<DialogueState, string> = {
+  idle: '待机中',
+  greeting: '打招呼',
+  listening: '聆听中',
+  thinking: '思考中',
+  replying: '回复中',
 };
 
 export const DialoguePanel: React.FC<DialoguePanelProps> = ({
@@ -97,97 +97,54 @@ export const DialoguePanel: React.FC<DialoguePanelProps> = ({
     recognition.start();
   };
 
+  const showWelcome = !messages.length && state === 'idle' && mode === 'dialogue';
+  const wakeButton = (
+    <button className="amber-wake" type="button" onClick={onWake}>
+      <SoundOutlined aria-hidden="true" />唤醒对话
+    </button>
+  );
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 10 }}>
-      {/* 状态条与操作提示（4.6.1 & 4.6.2） */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 8,
-        }}
-      >
-        <Space>
-          <Tag color={mode === 'lecture' ? 'purple' : STATE_LABEL[state].color}>
-            {mode === 'lecture' ? '讲解模式循环中' : STATE_LABEL[state].text}
-          </Tag>
-          {state === 'listening' && mode === 'dialogue' && (
-            <Typography.Text style={{ color: '#0A0C10', fontSize: 12 }}>
-              剩余聆听 {listeningLeftSec}s
-            </Typography.Text>
-          )}
-        </Space>
+    <div className="amber-dialogue" data-state={state}>
+      {!showWelcome && (
+        <div className="amber-controls">
+          <span className="amber-status">
+            <span className="amber-signal" aria-hidden="true"><i /><i /><i /></span>
+            <span role="status">{mode === 'lecture' ? '讲解中' : STATE_LABEL[state]}</span>
+            {state === 'listening' && mode === 'dialogue' && <small>{listeningLeftSec} s</small>}
+          </span>
+          <div>
+            {state === 'idle' && wakeButton}
+            {digitalHuman.lectureMode.enabled && mode === 'dialogue' && state === 'listening' && (
+              <button type="button" onClick={onStartLecture}>
+                <SoundOutlined aria-hidden="true" />开始讲解
+              </button>
+            )}
+            {(state !== 'idle' || mode === 'lecture') && (
+              <button type="button" onClick={onInterrupt}>
+                <StopOutlined aria-hidden="true" />{mode === 'lecture' ? '结束讲解' : '打断'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
-        <Space size="small">
-          {state === 'idle' && (
-            <Button size="small" type="primary" onClick={onWake}>
-              唤醒对话
-            </Button>
-          )}
-          {digitalHuman.lectureMode.enabled && mode === 'dialogue' && state === 'listening' && (
-            <Button size="small" icon={<SoundOutlined />} onClick={onStartLecture}>
-              进入讲解模式
-            </Button>
-          )}
-          {(state !== 'idle' || mode === 'lecture') && (
-            <Button size="small" danger icon={<StopOutlined />} onClick={onInterrupt}>
-              {mode === 'lecture' ? `结束讲解 (${lectureClose})` : `打断 (${interruptHint})`}
-            </Button>
-          )}
-        </Space>
-      </div>
-
-      {/* 动态操作提示 */}
-      <Alert
-        type="info"
-        showIcon={false}
-        style={{
-          background: '#F6F8FB',
-          border: '1px solid #C6D1F6',
-          color: '#e2e8f0',
-          padding: '6px 12px',
-          fontSize: 12,
-        }}
-        message={
-          mode === 'lecture'
-            ? `讲解模式进行中：说『${lectureClose}』结束讲解，返回聆听状态`
-            : state === 'idle'
-              ? `待机提示：说『${wakeHint}』唤醒数字人`
-              : state === 'listening'
-                ? `请说出您的问题，我会尽力为您解答 ｜ 说『${interruptHint}』返回待机${
-                    digitalHuman.lectureMode.enabled ? ` ｜ 说『${lectureTrigger}』进入讲解模式` : ''
-                  }`
-                : state === 'thinking'
-                  ? `${waitHint}（说『${interruptHint}』打断思考）`
-                  : `数字人正在播报回复（说『${interruptHint}』可随时打断）`
-        }
-      />
-
-      {/* 聊天消息记录（4.4 第7条(4)(5)：最多保留100条，“当前对话已结束”） */}
-      <div
-        style={{
-          flex: 1,
-          overflowY: 'auto',
-          padding: '8px 4px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 10,
-          minHeight: 220,
-          maxHeight: 360,
-        }}
-      >
-        {messages.length === 0 && (
-          <div style={{ textAlign: 'center', color: '#0A0C10', padding: '48px 12px', fontSize: 13 }}>
-            点击“唤醒对话”或输入唤醒词『{wakeHint}』开启与 {digitalHuman.name} 的交互
+      <div className="amber-feed" role="log" aria-label="对话记录">
+        {showWelcome && (
+          <div className="amber-welcome">
+            <div className="amber-orb" aria-hidden="true">
+              <span><i /><i /><i /><i /><i /><i /><i /></span>
+            </div>
+            <h2>开启数字人对话</h2>
+            <p>点击麦克风说出<strong>“{wakeHint}”</strong><br />或直接输入唤醒词</p>
+            {wakeButton}
           </div>
         )}
         {messages.map((msg) => {
           if (msg.role === 'system') {
             return (
-              <div key={msg.id} style={{ textAlign: 'center', fontSize: 12, color: '#0A0C10' }}>
-                —— {msg.content} ——
+              <div key={msg.id} className="amber-system-note">
+                {msg.content}
               </div>
             );
           }
@@ -197,7 +154,7 @@ export const DialoguePanel: React.FC<DialoguePanelProps> = ({
                 key={msg.id}
                 type="error"
                 showIcon
-                message={msg.content}
+                title={msg.content}
                 style={{ fontSize: 12 }}
               />
             );
@@ -206,30 +163,15 @@ export const DialoguePanel: React.FC<DialoguePanelProps> = ({
           return (
             <div
               key={msg.id}
-              style={{
-                alignSelf: isUser ? 'flex-end' : 'flex-start',
-                maxWidth: '88%',
-                padding: '9px 13px',
-                borderRadius: 12,
-                background: isUser ? '#2563eb' : 'rgba(30, 41, 59, 0.9)',
-                color: '#0A0C10',
-                fontSize: 13,
-                lineHeight: 1.55,
-              }}
+              className={isUser ? 'amber-bubble amber-user' : 'amber-bubble'}
             >
               <div>{msg.content}</div>
               {msg.matchedResources && msg.matchedResources.length > 0 && (
-                <div
-                  style={{
-                    marginTop: 8,
-                    paddingTop: 8,
-                    borderTop: '1px solid #E2E7EE',
-                  }}
-                >
-                  <div style={{ fontSize: 11, color: '#2246D8', marginBottom: 6 }}>
+                <div className="amber-matches">
+                  <div>
                     {msg.matchedResources.length === 1
-                      ? '为您找到以下资源，请说【打开文件】前往查看'
-                      : '为您找到以下资源，请说【打开第几个文件】或【打开“文件名称”】前往查看'}
+                      ? '说“打开文件”或点击下方资源查看'
+                      : '说“打开第一个文件”或点击下方资源查看'}
                   </div>
                   <Space wrap size={[6, 6]}>
                     {msg.matchedResources.map((res, idx) => (
@@ -252,25 +194,40 @@ export const DialoguePanel: React.FC<DialoguePanelProps> = ({
         <div ref={listEndRef} />
       </div>
 
-      {/* 输入与语音模拟区 */}
-      <Space.Compact style={{ width: '100%' }}>
-        <Button
-          icon={<AudioOutlined />}
-          type={isRecordingVoice ? 'primary' : 'default'}
-          danger={isRecordingVoice}
+      {!showWelcome && (
+        <p className="amber-prompt">
+          {mode === 'lecture'
+            ? `说“${lectureClose}”返回对话`
+            : state === 'idle'
+              ? `输入或说出“${wakeHint}”唤醒数字人`
+              : state === 'listening'
+                ? `说“${interruptHint}”返回待机${digitalHuman.lectureMode.enabled ? `，说“${lectureTrigger}”进入讲解` : ''}`
+                : `${state === 'thinking' ? waitHint : '正在播报'} · 说“${interruptHint}”打断`}
+        </p>
+      )}
+
+      <div className="amber-composer">
+        <button
+          className="amber-mic"
+          type="button"
+          aria-label={isRecordingVoice ? '结束语音输入' : '语音输入'}
+          aria-pressed={isRecordingVoice}
           onClick={toggleVoiceRecognize}
           title="浏览器语音识别（不支持时填充唤醒词）"
-        />
+        >
+          <AudioOutlined />
+        </button>
         <Input
           value={inputText}
+          aria-label="输入消息"
           onChange={(e) => setInputText(e.target.value)}
           onPressEnter={handleSubmit}
-          placeholder={`输入提问、唤醒词(${wakeHint})或语音指令(如: 打开资源展示)`}
+          placeholder={isRecordingVoice ? '正在识别语音…' : state === 'idle' ? '输入唤醒词或语音指令' : '输入问题或语音指令'}
         />
-        <Button type="primary" icon={<SendOutlined />} onClick={handleSubmit}>
-          发送
-        </Button>
-      </Space.Compact>
+        <button type="button" className="amber-send" aria-label="发送" title="发送" onClick={handleSubmit}>
+          <SendOutlined />
+        </button>
+      </div>
     </div>
   );
 };

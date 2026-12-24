@@ -1,10 +1,13 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeftOutlined } from '@ant-design/icons';
-import { Button, Space, Typography } from 'antd';
+import { Link, NavLink } from 'react-router-dom';
+import {
+  AppstoreOutlined, ArrowLeftOutlined, QuestionCircleOutlined, RobotOutlined, SettingOutlined,
+} from '@ant-design/icons';
+import amberMark from '@/assets/amber-mark.svg';
+import '@/styles/client-pages.css';
 
 interface ClientPageShellProps {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   subtitle?: string;
   state?: React.ReactNode;
@@ -14,59 +17,38 @@ interface ClientPageShellProps {
 }
 
 const NAV_ITEMS = [
-  { key: 'main', label: '主舱', href: '/client' },
-  { key: 'resources', label: '资源', href: '/client/resources' },
-  { key: 'agents', label: '智能体', href: '/client/agents' },
-  { key: 'rules', label: '规则', href: '/client/rules' },
-  { key: 'settings', label: '设置', href: '/client/settings' },
+  { label: '资源库', href: '/client/resources', icon: AppstoreOutlined },
+  { label: '智能体', href: '/client/agents', icon: RobotOutlined },
+  { label: '使用说明', href: '/client/rules', icon: QuestionCircleOutlined },
+  { label: '设置', href: '/client/settings', icon: SettingOutlined },
 ];
 
 export const ClientPageShell: React.FC<ClientPageShellProps> = ({
-  eyebrow,
-  title,
-  subtitle,
-  state,
-  actions,
-  children,
-  showBack = true,
+  eyebrow, title, subtitle, state, actions, children, showBack = true,
 }) => (
-  <div>
-    <header className="hp-client-top">
-      <div className="hp-row" style={{ minWidth: 0 }}>
-        {showBack && (
-          <Link to="/client">
-            <Button size="small" icon={<ArrowLeftOutlined />}>返回主舱</Button>
-          </Link>
-        )}
-        <span className="hp-brand">
-          <span className="hp-logo" aria-hidden="true" />
-          <span><b>琥珀</b><small>AI 数字人</small></span>
-        </span>
-      </div>
-      <div className="hp-client-top-center hp-row">
-        <span className="hp-tag hp-tag--blue">{import.meta.env.VITE_USE_MOCK !== 'false' ? 'Mock 联调' : '真实后端'}</span>
-        {state}
-      </div>
-      <div className="hp-client-top-right">
-        {NAV_ITEMS.map((item) => (
-          <Link key={item.key} className="hp-btn hp-btn--sm" to={item.href}>{item.label}</Link>
+  <div className="ap-page">
+    <header className="ap-header">
+      <Link to="/client" className="ap-brand" aria-label="琥珀 AI 数字人主页">
+        <img src={amberMark} alt="" width="36" height="36" />
+        琥珀 AI 数字人
+      </Link>
+      <nav aria-label="客户端导航">
+        {NAV_ITEMS.map(({ label, href, icon: Icon }) => (
+          <NavLink key={href} to={href}><Icon aria-hidden="true" />{label}</NavLink>
         ))}
+      </nav>
+      {showBack && <Link className="ap-back" to="/client"><ArrowLeftOutlined />返回对话</Link>}
+    </header>
+    <main className="ap-main">
+      <div className="ap-heading">
+        <div>
+          {eyebrow && <p className="ap-eyebrow">{eyebrow}</p>}
+          <div className="ap-title"><h1>{title}</h1>{state}</div>
+          {subtitle && <p>{subtitle}</p>}
+        </div>
         {actions}
       </div>
-    </header>
-
-    <main className="hp-client-body">
-      <div className="hp-client-wrap">
-        <div className="hp-page-head">
-          <div>
-            <div className="hp-eyebrow">{eyebrow}</div>
-            <h1 className="hp-page-title" style={{ marginTop: 6 }}>{title}</h1>
-            {subtitle && <Typography.Paragraph className="hp-page-sub">{subtitle}</Typography.Paragraph>}
-          </div>
-          <Space wrap>{actions}</Space>
-        </div>
-        {children}
-      </div>
+      {children}
     </main>
   </div>
 );

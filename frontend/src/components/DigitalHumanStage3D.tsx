@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { createAmberGuide } from './amberGuide';
 import type { DialogueState } from '@/types/client';
 
 export interface DigitalHumanStage3DProps {
@@ -69,8 +70,6 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
 
     const scene = new THREE.Scene();
     const initialTheme = resolveSceneTheme(stateRef.current.sceneName);
-    scene.background = new THREE.Color(initialTheme.bg);
-    scene.fog = new THREE.FogExp2(initialTheme.bg, 0.06);
 
     const camera = new THREE.PerspectiveCamera(
       38,
@@ -78,24 +77,26 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       0.1,
       50,
     );
-    camera.position.set(0, 1.55, 3.6);
-    camera.lookAt(0, 1.2, 0);
+    camera.position.set(0, 1.36, 4);
+    camera.lookAt(0, 1.025, 0);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.shadowMap.enabled = true;
+    renderer.setClearColor(0x000000, 0);
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
     // 灯光系统
-    const ambient = new THREE.AmbientLight(0xffffff, 0.85);
+    const ambient = new THREE.HemisphereLight(0xfff9f5, 0xc7d8ff, 1.82);
     scene.add(ambient);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
-    keyLight.position.set(2.5, 4, 3);
-    keyLight.castShadow = true;
+    const keyLight = new THREE.DirectionalLight(0xfff3e5, 2.12);
+    keyLight.position.set(-3, 5, 5);
+    const fill = new THREE.DirectionalLight(0xc6dcff, 1.2);
+    fill.position.set(4, 2, 2);
+    scene.add(fill);
     scene.add(keyLight);
-    const rimLight = new THREE.PointLight(initialTheme.ring, 1.6, 10);
+    const rimLight = new THREE.PointLight(initialTheme.ring, 6, 10);
     rimLight.position.set(-2, 2.5, -1.5);
     scene.add(rimLight);
 
@@ -105,94 +106,44 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       roughness: 0.45,
       metalness: 0.2,
     });
-    const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.3, 0.14, 48), floorMat);
-    pedestal.position.y = -0.07;
-    pedestal.receiveShadow = true;
+    const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(.61, .65, .065, 80), floorMat);
+    pedestal.position.y = -.033;
     scene.add(pedestal);
 
     const ringMat = new THREE.MeshBasicMaterial({ color: initialTheme.ring });
-    const glowRing = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.018, 16, 64), ringMat);
+    const glowRing = new THREE.Mesh(new THREE.TorusGeometry(.603, .006, 10, 80), ringMat);
     glowRing.rotation.x = Math.PI / 2;
     glowRing.position.y = 0.01;
     scene.add(glowRing);
+    const lightBand = new THREE.Mesh(
+      new THREE.CylinderGeometry(.64, .65, .018, 80),
+      new THREE.MeshBasicMaterial({ color: 0x709aff }),
+    );
+    lightBand.position.y = -.057;
+    scene.add(lightBand);
+
+    // 透明画布上用渐隐的接触阴影把脚和底座连接起来。
+    const shade = new THREE.Mesh(new THREE.CircleGeometry(.47, 48), new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `varying vec2 vUv;
+        void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `varying vec2 vUv;
+        void main() { gl_FragColor = vec4(.14, .22, .46, .32 * (1. - smoothstep(.0, .5, distance(vUv, vec2(.5))))); }`,
+    }));
+    shade.rotation.x = -Math.PI / 2;
+    shade.scale.y = .65;
+    shade.position.y = .002;
+    scene.add(shade);
 
     // 数字人根骨骼节点
     const characterRoot = new THREE.Group();
     scene.add(characterRoot);
 
     const palette = resolveRolePalette(stateRef.current.avatarRole);
-    const suitMat = new THREE.MeshStandardMaterial({ color: palette.primary, roughness: 0.5 });
-    const secondaryMat = new THREE.MeshStandardMaterial({ color: palette.secondary, roughness: 0.6 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde2c8, roughness: 0.55 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.7 });
-    const accentMat = new THREE.MeshStandardMaterial({
-      color: palette.accent,
-      emissive: palette.accent,
-      emissiveIntensity: 0.25,
-    });
-
-    // 下肢/裙装底座
-    const lowerBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.85, 24), secondaryMat);
-    lowerBody.position.y = 0.43;
-    lowerBody.castShadow = true;
-    characterRoot.add(lowerBody);
-
-    // 躯干
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.62, 24), suitMat);
-    torso.position.y = 1.15;
-    torso.castShadow = true;
-    characterRoot.add(torso);
-
-    // 胸针/领饰
-    const badge = new THREE.Mesh(new THREE.OctahedronGeometry(0.045, 0), accentMat);
-    badge.position.set(0.08, 1.28, 0.19);
-    characterRoot.add(badge);
-
-    // 头部组（支持点头、侧倾、眨眼、口型）
-    const headGroup = new THREE.Group();
-    headGroup.position.set(0, 1.63, 0);
-    characterRoot.add(headGroup);
-
-    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.185, 28, 28), skinMat);
-    headMesh.castShadow = true;
-    headGroup.add(headMesh);
-
-    const hairMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.195, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.58),
-      hairMat,
-    );
-    hairMesh.position.y = 0.02;
-    hairMesh.rotation.x = -0.18;
-    headGroup.add(hairMesh);
-
-    // 眼睛（用于 2~4 秒随机眨眼）
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
-    const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 12), eyeMat);
-    leftEye.position.set(-0.065, 0.02, 0.165);
-    const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 12), eyeMat);
-    rightEye.position.set(0.065, 0.02, 0.165);
-    headGroup.add(leftEye, rightEye);
-
-    // 口型节点（用于 TTS 唇形同步）
-    const mouthMat = new THREE.MeshBasicMaterial({ color: 0xb91c1c });
-    const mouthMesh = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.015, 0.02), mouthMat);
-    mouthMesh.position.set(0, -0.065, 0.172);
-    headGroup.add(mouthMesh);
-
-    // 左右手臂关节组
-    const leftArmGroup = new THREE.Group();
-    leftArmGroup.position.set(-0.26, 1.4, 0);
-    const leftArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.42, 8, 16), suitMat);
-    leftArm.position.y = -0.22;
-    leftArmGroup.add(leftArm);
-    characterRoot.add(leftArmGroup);
-
-    const rightArmGroup = new THREE.Group();
-    rightArmGroup.position.set(0.26, 1.4, 0);
-    const rightArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.42, 8, 16), suitMat);
-    rightArm.position.y = -0.22;
-    rightArmGroup.add(rightArm);
-    characterRoot.add(rightArmGroup);
+    const {
+      suitMat, secondaryMat, accentMat, headGroup, leftEye, rightEye, mouthMesh, leftArmGroup, rightArmGroup,
+    } = createAmberGuide(characterRoot, palette);
 
     // 思考状态头顶悬浮光环
     const thinkHalo = new THREE.Mesh(
@@ -200,14 +151,14 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0 }),
     );
     thinkHalo.rotation.x = Math.PI / 2;
-    thinkHalo.position.set(0, 1.94, 0);
+    thinkHalo.position.set(0, 2.165, 0);
     characterRoot.add(thinkHalo);
 
     // 交互轨道控制（简易零依赖拖拽旋转+滚轮缩放）
     let isDragging = false;
     let prevX = 0;
     let targetYaw = 0;
-    let targetCamZ = 3.6;
+    let targetCamZ = camera.position.z;
 
     const onPointerDown = (e: PointerEvent) => {
       if (!interactiveOrbit) return;
@@ -260,7 +211,6 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
 
       // 实时同步场景和角色配色
       const theme = resolveSceneTheme(curScene);
-      (scene.background as THREE.Color).setHex(theme.bg);
       floorMat.color.setHex(theme.floor);
       ringMat.color.setHex(theme.ring);
       rimLight.color.setHex(theme.ring);
@@ -330,7 +280,8 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       );
 
       // 呼吸起伏 + 旋转控制
-      characterRoot.position.y = Math.sin(elapsed * 1.8) * 0.012;
+      characterRoot.position.y = .003;
+      headGroup.position.y = 1.605 + Math.sin(elapsed * 1.8) * .008;
       characterRoot.rotation.y = THREE.MathUtils.lerp(characterRoot.rotation.y, targetYaw, 0.12);
       camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.1);
 
@@ -350,6 +301,16 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       dom.removeEventListener('wheel', onWheel);
+      const materials = new Set<THREE.Material>();
+      const geometries = new Set<THREE.BufferGeometry>();
+      scene.traverse((node) => {
+        if (!(node instanceof THREE.Mesh)) return;
+        geometries.add(node.geometry);
+        if (Array.isArray(node.material)) node.material.forEach((m) => materials.add(m));
+        else materials.add(node.material);
+      });
+      geometries.forEach((geometry) => geometry.dispose());
+      materials.forEach((material) => material.dispose());
       renderer.dispose();
     };
   }, [interactiveOrbit]);
@@ -361,6 +322,7 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
         width: '100%',
         height: '100%',
         minHeight: 360,
+        background: `var(--stage-backdrop, #${resolveSceneTheme(sceneName).bg.toString(16)})`,
         cursor: interactiveOrbit ? 'grab' : 'default',
       }}
     />

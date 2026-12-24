@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, Empty, Input, Modal, Space, Typography } from 'antd';
+import { Empty, Input, Modal, Spin } from 'antd';
+import { ArrowRightOutlined, BookOutlined, MessageOutlined, SendOutlined } from '@ant-design/icons';
 import { agentsApi } from '@/api/agents';
 import { ClientPageShell } from '@/components/client/ClientPageShell';
+import { AgentAvatar } from '@/components/client/ClientMedia';
 import type { AgentItem } from '@/types/digitalHuman';
 
 interface AgentChat {
@@ -11,7 +13,7 @@ interface AgentChat {
 }
 
 export const ClientAgentsPage: React.FC = () => {
-  const { data: agents = [], isLoading } = useQuery({ queryKey: ['agents'], queryFn: agentsApi.list });
+  const { data: agents = [], isLoading, isError, refetch } = useQuery({ queryKey: ['agents'], queryFn: agentsApi.list });
   const [chat, setChat] = useState<AgentChat | null>(null);
   const [input, setInput] = useState('');
 
@@ -41,60 +43,51 @@ export const ClientAgentsPage: React.FC = () => {
 
   return (
     <ClientPageShell
-      eyebrow="CLIENT · C8 / AGENTS · PHASE 2"
       title="智能体"
-      subtitle="按场景定制的智能体。点击卡片打开对话；本期为二期占位，对话回复使用本地 mock。"
-      state={<span className="hp-tag hp-tag--violet">二期功能</span>}
+      subtitle="选择一位智能体，体验不同场景下的模拟对话。"
     >
       {isLoading ? (
-        <Card className="hp-white-panel">正在加载智能体…</Card>
-      ) : enabledAgents.length === 0 ? (
-        <Card className="hp-white-panel"><Empty description="暂无可用智能体" /></Card>
+        <div className="ap-empty" role="status"><Spin />正在加载智能体…</div>
+      ) : isError ? (
+        <div className="ap-empty" role="alert">智能体加载失败<button className="ap-button" onClick={() => refetch()}>重新加载</button></div>
+      ) : !enabledAgents.length ? (
+        <div className="ap-empty"><Empty description="暂无可用智能体" /></div>
       ) : (
-        <div className="hp-agent-grid">
+        <div className="ap-agents">
           {enabledAgents.map((agent) => (
-            <Card key={agent.id} className="hp-res-card" hoverable onClick={() => openAgent(agent)}>
-              <div className="hp-row" style={{ alignItems: 'flex-start' }}>
-                <span className="hp-tag hp-tag--amber">智能体</span>
-                <span className="hp-tag hp-tag--plain">训练资料 {agent.trainingFilesCount} 份</span>
-              </div>
-              <Typography.Title level={5} style={{ margin: '12px 0 6px', color: 'var(--hp-ink)' }}>{agent.name}</Typography.Title>
-              <Typography.Paragraph style={{ fontSize: 13, minHeight: 44 }}>{agent.description}</Typography.Paragraph>
-              <div className="hp-note hp-note--blue">{agent.greeting}</div>
-            </Card>
+            <button key={agent.id} type="button" className="ap-agent ap-panel" data-owner={agent.ownerType}
+              onClick={() => openAgent(agent)} aria-label={`与${agent.name}开始对话`}>
+              <span className="ap-agent-heading">
+                <AgentAvatar agent={agent} />
+                <span><strong>{agent.name}</strong>{agent.description}</span>
+              </span>
+              <span className="ap-greeting"><MessageOutlined />{agent.greeting}</span>
+              <span className="ap-agent-footer">
+                <BookOutlined />训练资料 {agent.trainingFilesCount} 份
+                <strong>开始对话 <ArrowRightOutlined /></strong>
+              </span>
+            </button>
           ))}
         </div>
       )}
 
-      <Modal
-        open={Boolean(chat)}
-        onCancel={() => setChat(null)}
-        footer={null}
-        title={chat?.agent.name ?? '智能体对话'}
-        width={680}
-      >
+      <Modal open={Boolean(chat)} onCancel={() => setChat(null)} footer={null}
+        title={chat?.agent.name ?? '智能体对话'} width={620} centered>
         {chat && (
-          <div style={{ display: 'grid', gap: 12 }}>
-            <div className="hp-white-panel" style={{ minHeight: 220, maxHeight: 360, overflowY: 'auto', display: 'grid', alignContent: 'start', gap: 10 }}>
+          <div className="ap-chat">
+            <div className="ap-thread" role="log" aria-label="模拟对话记录">
               {chat.messages.map((msg, index) => (
-                <div
-                  key={`${index}-${msg.role}`}
-                  className="hp-note"
-                  style={{
-                    justifySelf: msg.role === 'user' ? 'end' : 'start',
-                    maxWidth: '84%',
-                    background: msg.role === 'user' ? '#111418' : 'var(--hp-surface-3)',
-                    color: msg.role === 'user' ? '#fff' : 'var(--hp-ink)',
-                  }}
-                >
-                  {msg.content}
-                </div>
+                <p key={`${index}-${msg.role}`} data-role={msg.role}>{msg.content}</p>
               ))}
+              <span ref={(end) => end?.scrollIntoView({ block: 'nearest' })} />
             </div>
-            <Space.Compact style={{ width: '100%' }}>
-              <Input value={input} onChange={(e) => setInput(e.target.value)} onPressEnter={send} placeholder="输入问题，回车发送" />
-              <Button type="primary" onClick={send}>发送</Button>
-            </Space.Compact>
+            <div className="ap-chat-input">
+              <Input value={input} onChange={(e) => setInput(e.target.value)} onPressEnter={send}
+                aria-label="向智能体提问" placeholder="输入问题，回车发送" />
+              <button type="button" className="ap-button" onClick={send} disabled={!input.trim()}>
+                <SendOutlined />发送
+              </button>
+            </div>
           </div>
         )}
       </Modal>

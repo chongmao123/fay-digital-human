@@ -69,47 +69,15 @@ export const DateWeatherWidget: React.FC<DateWeatherWidgetProps> = ({ visible })
   const timeStr = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 14,
-        padding: '10px 16px',
-        borderRadius: 12,
-        background: '#FFFFFF',
-        backdropFilter: 'none',
-        border: '1px solid #E2E7EE',
-        color: '#0A0C10',
-      }}
-    >
-      <div>
-        <div style={{ fontSize: 22, fontWeight: 700, lineHeight: 1.1 }}>{timeStr}</div>
-        <div style={{ fontSize: 12, color: '#0A0C10', marginTop: 2 }}>
-          {month}月{day}日 {weekday}
-        </div>
-      </div>
+    <div className="amber-weather">
+      <time>{timeStr}</time>
+      <span>{month}月{day}日 {weekday}</span>
       {weather && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            paddingLeft: 12,
-            borderLeft: '1px solid #E2E7EE',
-          }}
-        >
-          {weather.icon === 'sunny' ? (
-            <SunOutlined style={{ fontSize: 20, color: '#C77A12' }} />
-          ) : (
-            <CloudOutlined style={{ fontSize: 20, color: '#2246D8' }} />
-          )}
-          <div>
-            <div style={{ fontSize: 15, fontWeight: 600 }}>{weather.temperature}</div>
-            <div style={{ fontSize: 11, color: '#0A0C10' }}>
-              {weather.city} · {weather.condition}
-            </div>
-          </div>
-        </div>
+        <span className="amber-forecast">
+          {weather.icon === 'sunny' ? <SunOutlined /> : <CloudOutlined />}
+          <strong>{weather.temperature}</strong>
+          <span>{weather.city} · {weather.condition}</span>
+        </span>
       )}
     </div>
   );

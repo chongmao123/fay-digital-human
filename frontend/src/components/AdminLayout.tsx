@@ -8,23 +8,43 @@ import {
   DashboardOutlined,
   DesktopOutlined,
   LogoutOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
   PictureOutlined,
+  RightOutlined,
   RobotOutlined,
   SkinOutlined,
   TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons';
-import { Avatar, Button, Layout, Menu, Space, Tag, Typography } from 'antd';
+import { Avatar, Button, ConfigProvider, Drawer, Grid, Layout, Menu } from 'antd';
 import type { MenuProps } from 'antd';
 import { useAuth } from '@/contexts/AuthContext';
+import amberMark from '@/assets/amber-mark.svg';
+import '@/styles/admin-shell.css';
 
 const { Header, Sider, Content } = Layout;
+
+// 工作台别名只参与菜单高亮，跳转继续走原有的权限路由。
+const workspaceAliases: Record<string, string> = {
+  '/workspace/dashboard': '/admin',
+  '/workspace/knowledge-docs': '/admin/knowledge/doc',
+  '/workspace/knowledge-qa': '/admin/knowledge/qa',
+  '/workspace/resources-video': '/admin/resources/video',
+  '/workspace/resources-doc': '/admin/resources/doc',
+  '/workspace/resources-3d': '/admin/resources/model3d',
+};
 
 export const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, isAdmin, hasPermission, logout } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const mobile = Grid.useBreakpoint().lg === false;
+  const pathname = location.pathname.replace(/\/$/, '');
+  const activePath = workspaceAliases[pathname] ?? pathname.replace(/^\/workspace/, '/admin');
+  const selectedKey = activePath.startsWith('/admin/digital-humans/') ? '/admin/digital-humans' : activePath;
 
   const menuItems = useMemo<MenuProps['items']>(() => {
     const items: MenuProps['items'] = [
@@ -99,13 +119,13 @@ export const AdminLayout: React.FC = () => {
       resChildren.push({ key: '/admin/resources/doc', label: '文档资源' });
     }
     if (hasPermission('resource_3d')) {
-      resChildren.push({ key: '/admin/resources/model3d', label: '3D模型资源（二期）' });
+      resChildren.push({ key: '/admin/resources/model3d', label: '3D 模型资源' });
     }
     if (resChildren.length > 0) {
       items.push({
         key: 'res-group',
         icon: <AppstoreOutlined />,
-        label: '资源管理（二期）',
+        label: '资源管理',
         children: resChildren,
       });
     }
@@ -114,7 +134,7 @@ export const AdminLayout: React.FC = () => {
       items.push({
         key: '/admin/agents',
         icon: <RobotOutlined />,
-        label: '智能体管理（二期）',
+        label: '智能体管理',
       });
     }
 
@@ -134,72 +154,108 @@ export const AdminLayout: React.FC = () => {
     navigate('/login', { replace: true });
   };
 
-  return (
-    <Layout style={{ minHeight: '100vh' }}>
-      <Sider
-        collapsible
-        collapsed={collapsed}
-        onCollapse={setCollapsed}
-        width={232}
+  const selectedItem = menuItems
+    ?.flatMap((item) => item && 'children' in item ? item.children ?? [] : [item])
+    .find((item) => item?.key === selectedKey);
+  const pageTitle = selectedItem && 'label' in selectedItem ? selectedItem.label : null;
+  const expanded = mobile ? drawerOpen : !collapsed;
+  const brand = (
+    <div className="admin-brand">
+      <img src={amberMark} width="34" height="34" alt="" />
+      {(mobile || !collapsed) && <span>琥珀 AI 数字人</span>}
+    </div>
+  );
+  const navigation = (
+    <nav className="admin-navigation" aria-label="管理端导航">
+      <Menu
         theme="light"
-      >
-        <div style={{ height: 60, display: 'flex', alignItems: 'center', padding: '0 16px', borderBottom: '1px solid var(--hp-line)' }}>
-          <span className="hp-brand" style={{ minWidth: 0 }}>
-            <span className="hp-logo hp-logo--sm" aria-hidden="true" />
-            {!collapsed && <span className="hp-ellipsis"><b>琥珀</b><small>AI 数字人 · 管理端</small></span>}
-          </span>
-        </div>
-        <Menu
-          theme="light"
-          mode="inline"
-          selectedKeys={[location.pathname]}
-          defaultOpenKeys={['kb-group', 'res-group']}
-          items={menuItems}
-          onClick={({ key }) => navigate(key)}
-        />
-      </Sider>
+        mode="inline"
+        inlineIndent={18}
+        selectedKeys={[selectedKey]}
+        defaultOpenKeys={['kb-group', 'res-group']}
+        items={menuItems}
+        onClick={({ key }) => {
+          setDrawerOpen(false);
+          navigate(key);
+        }}
+      />
+    </nav>
+  );
 
-      <Layout>
-        <Header
-          style={{
-            background: '#fff',
-            padding: '0 24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            borderBottom: '1px solid #f0f0f0',
-          }}
-        >
-          <Space>
-            <Typography.Text strong style={{ fontSize: 16 }}>
-              {isAdmin ? '管理员控制台' : '用户个人工作台'}
-            </Typography.Text>
-            <Tag color={isAdmin ? 'red' : 'blue'}>{isAdmin ? '最高管理权限' : '普通用户'}</Tag>
-          </Space>
-
-          <Space size="middle">
-            <Button
-              type="primary"
-              ghost
-              icon={<DesktopOutlined />}
-              onClick={() => navigate('/client/loading')}
-            >
-              打开 3D 客户端
-            </Button>
-            <Space>
-              <Avatar style={{ backgroundColor: '#1677ff' }}>{user?.username?.[0] || 'U'}</Avatar>
-              <span>{user?.username}</span>
-            </Space>
-            <Button icon={<LogoutOutlined />} onClick={handleLogout}>
-              退出
-            </Button>
-          </Space>
-        </Header>
-
-        <Content style={{ margin: 20, padding: 20, background: '#fff', borderRadius: 22, boxShadow: '0 2px 4px rgba(15,23,42,.05), 0 18px 40px -22px rgba(15,23,42,.34)' }}>
-          <Outlet />
-        </Content>
+  return (
+    <ConfigProvider theme={{
+      token: {
+        colorPrimary: '#445ee9',
+        colorText: '#344568',
+        colorTextHeading: '#18294d',
+        colorTextSecondary: '#687996',
+        colorBorder: '#dce4f0',
+        colorBorderSecondary: '#e9eef7',
+        borderRadius: 10,
+        fontSize: 14,
+      },
+      components: {
+        Menu: {
+          itemColor: '#536581', itemSelectedColor: '#405ae0', itemSelectedBg: '#edf1ff',
+          itemHoverBg: '#f4f7fd', itemHoverColor: '#304bcc', subMenuItemBg: 'transparent',
+          itemHeight: 41, itemMarginBlock: 3, itemMarginInline: 12, iconSize: 17, iconMarginInlineEnd: 12,
+        },
+      },
+    }}>
+      <Layout className="amber-admin">
+        {mobile ? (
+          <Drawer
+            title={brand}
+            placement="left"
+            size={268}
+            getContainer={false}
+            rootStyle={{ position: 'fixed' }}
+            styles={{ body: { padding: 0 } }}
+            open={drawerOpen}
+            onClose={() => setDrawerOpen(false)}
+          >
+            {navigation}
+          </Drawer>
+        ) : (
+          <Sider collapsed={collapsed} width={232} theme="light" trigger={null}>
+            {brand}
+            {navigation}
+          </Sider>
+        )}
+        <Layout>
+          <Header className="admin-topbar">
+            <div className="admin-breadcrumb">
+              <Button
+                type="text"
+                aria-label={expanded ? '收起导航' : '展开导航'}
+                aria-expanded={expanded}
+                icon={expanded ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />}
+                onClick={() => mobile ? setDrawerOpen(!drawerOpen) : setCollapsed(!collapsed)}
+              />
+              {!mobile && <><span>{isAdmin ? '管理控制台' : '个人工作台'}</span><RightOutlined /></>}
+              <strong className="hp-ellipsis">{pageTitle}</strong>
+            </div>
+            <div className="admin-actions">
+              <Button
+                className="admin-open-client"
+                icon={<DesktopOutlined />}
+                aria-label="打开 3D 客户端"
+                onClick={() => navigate('/client/loading')}
+              >
+                <span>打开 3D 客户端</span>
+              </Button>
+              <div className="admin-account" title={user?.username}>
+                <Avatar size={34}>{user?.username?.[0] || 'U'}</Avatar>
+                <span className="hp-ellipsis">{user?.username}</span>
+              </div>
+              <Button type="text" icon={<LogoutOutlined />} onClick={handleLogout} aria-label="退出登录" title="退出登录" />
+            </div>
+          </Header>
+          <Content className={activePath === '/admin' ? 'admin-overview' : 'admin-content'}>
+            <Outlet />
+          </Content>
+        </Layout>
       </Layout>
-    </Layout>
+    </ConfigProvider>
   );
 };

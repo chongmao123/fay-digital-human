@@ -16,10 +16,11 @@ export const EChartBox: React.FC<EChartBoxProps> = ({ option, height = 300 }) =>
     const chart = echarts.init(containerRef.current);
     chartRef.current = chart;
 
-    const handleResize = () => chart.resize();
-    window.addEventListener('resize', handleResize);
+    // 侧栏切换也会改变图表宽度，此时窗口尺寸可能不变。
+    const observer = new ResizeObserver(() => chart.resize());
+    observer.observe(containerRef.current);
     return () => {
-      window.removeEventListener('resize', handleResize);
+      observer.disconnect();
       chart.dispose();
       chartRef.current = null;
     };

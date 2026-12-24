@@ -48,15 +48,16 @@ export const ClientSettingsModal: React.FC<ClientSettingsModalProps> = ({
         </Space>
       }
     >
-      <Space direction="vertical" size="middle" style={{ width: '100%', paddingTop: 8 }}>
+      <Space orientation="vertical" size="middle" style={{ width: '100%', paddingTop: 8 }}>
         <div>
           <Typography.Text strong>切换数字人</Typography.Text>
           <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginBottom: 6 }}>
-            按系统数字人、用户数字人顺序展示，切换后重新载入客户端配置
+            切换后将重新加载数字人和场景。
           </Typography.Paragraph>
           <Select
             style={{ width: '100%' }}
-            value={settings.selectedDigitalHumanId}
+            aria-label="切换数字人"
+            value={sortedHumans.find((d) => d.id === settings.selectedDigitalHumanId)?.id ?? sortedHumans[0]?.id}
             onChange={(val) => onChangeSettings({ selectedDigitalHumanId: val }, true)}
             options={sortedHumans.map((d) => ({
               value: d.id,
@@ -66,16 +67,18 @@ export const ClientSettingsModal: React.FC<ClientSettingsModalProps> = ({
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span>开启字幕显示（菜单收起全屏时展示）</span>
+          <span>收起菜单时显示字幕</span>
           <Switch
+            aria-label="收起菜单时显示字幕"
             checked={settings.showSubtitles}
             onChange={(checked) => onChangeSettings({ showSubtitles: checked })}
           />
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span>开启左上角日期与天气</span>
+          <span>显示日期与天气</span>
           <Switch
+            aria-label="显示日期与天气"
             checked={settings.showDateWeather}
             onChange={(checked) => onChangeSettings({ showDateWeather: checked })}
           />
@@ -87,6 +90,7 @@ export const ClientSettingsModal: React.FC<ClientSettingsModalProps> = ({
             <span>{settings.digitalHumanVolume}%</span>
           </div>
           <Slider
+            ariaLabelForHandle="数字人音量"
             min={0}
             max={100}
             value={settings.digitalHumanVolume}
@@ -100,6 +104,7 @@ export const ClientSettingsModal: React.FC<ClientSettingsModalProps> = ({
             <span>{settings.mediaVolume}%</span>
           </div>
           <Slider
+            ariaLabelForHandle="媒体音量"
             min={0}
             max={100}
             value={settings.mediaVolume}
@@ -109,8 +114,8 @@ export const ClientSettingsModal: React.FC<ClientSettingsModalProps> = ({
 
         <Divider style={{ margin: '8px 0' }} />
 
-        <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-          <Button onClick={onGoManagement}>进入后台管理端</Button>
+        <Space wrap style={{ width: '100%', justifyContent: 'space-between' }}>
+          <Button onClick={onGoManagement}>进入后台</Button>
           <Button danger icon={<LogoutOutlined />} onClick={onExitClient}>
             退出软件
           </Button>

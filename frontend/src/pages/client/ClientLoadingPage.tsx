@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { clientRuntimeApi } from '@/api/clientRuntime';
+import amberMark from '@/assets/amber-mark.svg';
+import '@/styles/client-loading.css';
 
-/** 加载页：保留热更新逻辑，换成白拟物欢迎页。 */
 export const ClientLoadingPage: React.FC = () => {
   const navigate = useNavigate();
   const [progress, setProgress] = useState(0);
@@ -56,29 +57,18 @@ export const ClientLoadingPage: React.FC = () => {
   }, [navigate]);
 
   return (
-    <div className="hp-loader-page">
-      <div className="hp-loader-center">
-        <span className="hp-logo hp-logo--lg" aria-hidden="true" />
-        <div className="hp-eyebrow">CLIENT · LOADING</div>
-        <h1>琥珀 AI 数字人</h1>
-        <p className="hp-lead">欢迎使用『琥珀AI数字人』，正在加载中…</p>
-        <span className="hp-spinner" aria-hidden="true" />
-        <div className="hp-loader-steps">
-          <span>校验资源版本</span><i>→</i><span>检查资源更新</span><i>→</i><span>下载更新文件</span><i>→</i><span>进入系统</span>
+    <main className="amber-loading">
+      <section aria-labelledby="loading-title">
+        <div className="amber-loading-mark"><img src={amberMark} alt="" width="82" height="82" /></div>
+        <h1 id="loading-title">琥珀 AI 数字人</h1>
+        <div className="amber-loading-track">
+          <span>{progress < 100 ? '正在准备数字人舞台' : '准备就绪'}</span>
+          <strong>{progress}%</strong>
         </div>
-      </div>
-
-      <aside className="hp-loader-progress" aria-label="资源更新进度">
-        <div className="hp-row"><b>资源更新</b><span className="hp-spacer" /><b className="hp-mono">{progress}%</b></div>
-        <div className="hp-bar"><i style={{ width: `${progress}%` }} /></div>
-        <div className="hp-loader-grid">
-          <span>资源包 v2026.12.16</span><span>1 个更新</span>
-          <span>已下载 {Math.round(progress * 1.68)} MB</span><span>共 168 MB</span>
-          <span>下载速度 12.4 MB/s</span><span>文件 3 / 6</span>
-        </div>
-        <div className="hp-note" style={{ marginTop: 10 }}>{statusText}</div>
-      </aside>
-    </div>
+        <progress max={100} value={progress} aria-label="加载进度" />
+        <p role="status">{progress < 100 ? statusText : '即将进入客户端…'}</p>
+      </section>
+    </main>
   );
 };
 

@@ -1,84 +1,98 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Card, Empty, Segmented, Space, Typography } from 'antd';
+import { Empty, Spin } from 'antd';
+import {
+  ArrowRightOutlined, CodepenOutlined, FileTextOutlined, PlayCircleOutlined, SearchOutlined,
+  SortAscendingOutlined, SortDescendingOutlined, SoundOutlined,
+} from '@ant-design/icons';
 import { resourcesApi } from '@/api/resources';
 import { ClientPageShell } from '@/components/client/ClientPageShell';
+import { ResourceCover } from '@/components/client/ClientMedia';
 import type { ResourceType } from '@/types/digitalHuman';
 
 type Filter = 'all' | ResourceType;
 
-const TYPE_LABEL: Record<Exclude<Filter, 'all'>, string> = {
-  video: '视频',
-  doc: '文档',
-  model3d: '3D',
+const RESOURCE_TYPES = {
+  video: { label: '视频', icon: PlayCircleOutlined },
+  doc: { label: '文档', icon: FileTextOutlined },
+  model3d: { label: '3D 模型', icon: CodepenOutlined },
 };
+const FILTERS: Filter[] = ['all', 'video', 'doc', 'model3d'];
 
 export const ClientResourcesPage: React.FC = () => {
   const [filter, setFilter] = useState<Filter>('all');
   const [asc, setAsc] = useState(true);
-  const { data: resources = [], isLoading } = useQuery({ queryKey: ['clientResources'], queryFn: () => resourcesApi.list() });
+  const [search, setSearch] = useState('');
+  const { data: resources = [], isLoading, isError, refetch } = useQuery({
+    queryKey: ['clientResources'], queryFn: () => resourcesApi.list(),
+  });
 
   const items = useMemo(() => {
+    const term = search.trim().toLowerCase();
     return resources
       .filter((item) => item.status === 'enabled' && (filter === 'all' || item.resourceType === filter))
+      .filter((item) => !term || [item.name, ...item.keywords].some((word) => word.toLowerCase().includes(term)))
       .sort((a, b) => {
         const diff = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
         return asc ? diff : -diff;
       });
-  }, [resources, filter, asc]);
+  }, [resources, filter, asc, search]);
 
   return (
     <ClientPageShell
-      eyebrow="CLIENT · C6 / RESOURCES"
-      title="资源展示"
-      subtitle="按视频、文档、3D 三类浏览资源。进入本模块后数字人对话强制结束；点击资源进入查看页。"
-      state={<span className="hp-tag">演示数据 {items.length} 条</span>}
+      title="资源库"
+      subtitle="浏览视频、文档和 3D 模型，查看数字人讲解。"
+      actions={
+        <label className="ap-search">
+          <SearchOutlined />
+          <input type="search" aria-label="搜索资源" placeholder="搜索资源名称或关键词"
+            value={search} onChange={(event) => setSearch(event.target.value)} />
+        </label>
+      }
     >
-      <div className="hp-note hp-note--amber" style={{ marginBottom: 14 }}>
-        资源查看页支持「请说【关闭】返回上一级」。3D 资源属于二期范围，这里先保留入口与占位。
-      </div>
-
-      <div className="hp-row" style={{ marginBottom: 14 }}>
-        <Segmented<Filter>
-          value={filter}
-          onChange={setFilter}
-          options={[
-            { label: '全部', value: 'all' },
-            { label: '视频', value: 'video' },
-            { label: '文档', value: 'doc' },
-            { label: '3D', value: 'model3d' },
-          ]}
-        />
-        <Button onClick={() => setAsc((v) => !v)}>上传日期 {asc ? '升序 ↑' : '降序 ↓'}</Button>
+      <div className="ap-toolbar">
+        <div className="ap-filters" role="group" aria-label="资源类型">
+          {FILTERS.map((key) => (
+            <button type="button" key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>
+              {key === 'all' ? '全部' : RESOURCE_TYPES[key].label}
+            </button>
+          ))}
+        </div>
+        <span role="status">{isLoading || isError ? '' : `共 ${items.length} 项`}</span>
+        <button type="button" className="ap-sort" onClick={() => setAsc((v) => !v)}>
+          {asc ? <SortAscendingOutlined /> : <SortDescendingOutlined />}
+          上传日期{asc ? '升序' : '降序'}
+        </button>
       </div>
 
       {isLoading ? (
-        <Card className="hp-white-panel">正在加载资源…</Card>
-      ) : items.length === 0 ? (
-        <Card className="hp-white-panel"><Empty description="暂无该类型资源" /></Card>
+        <div className="ap-empty" role="status"><Spin />正在加载资源…</div>
+      ) : isError ? (
+        <div className="ap-empty" role="alert">资源加载失败<button className="ap-button" onClick={() => refetch()}>重新加载</button></div>
+      ) : !items.length ? (
+        <div className="ap-empty"><Empty description={search.trim() ? '没有匹配的资源，换个关键词试试' : '暂无该类型资源'} /></div>
       ) : (
-        <div className="hp-res-grid">
-          {items.map((item) => (
-            <Link key={item.id} to={`/client/resources/${item.resourceType}/${item.id}`} style={{ textDecoration: 'none' }}>
-              <Card className="hp-res-card" hoverable>
-                <div className="hp-res-cover" style={{ fontSize: 36 }}>
-                  {item.resourceType === 'video' ? '▶' : item.resourceType === 'doc' ? '▤' : '◈'}
+        <div className="ap-library">
+          {items.map((item) => {
+            const { label, icon: Icon } = RESOURCE_TYPES[item.resourceType];
+            return (
+              <Link key={item.id} to={`/client/resources/${item.resourceType}/${item.id}`} className="ap-resource ap-panel">
+                <ResourceCover item={item}>
+                  <span><Icon />{label}</span>
+                </ResourceCover>
+                <div className="ap-resource-body">
+                  <h2>{item.name}</h2>
+                  <p>{item.keywords.slice(0, 3).join(' · ') || '暂无关键词'}</p>
+                  <div className="ap-meta">
+                    {item.fileFormat.toUpperCase()} · {item.fileSizeMb} MB
+                    {item.digitalHumanExplain && <span><SoundOutlined />含讲解</span>}
+                    <ArrowRightOutlined aria-hidden="true" />
+                  </div>
                 </div>
-                <div style={{ padding: '12px 14px 14px' }}>
-                  <Typography.Title level={5} style={{ margin: 0, color: 'var(--hp-ink)' }}>{item.name}</Typography.Title>
-                  <Typography.Paragraph style={{ marginTop: 6, marginBottom: 8, fontSize: 13 }}>
-                    {item.keywords.slice(0, 3).join(' · ') || '暂无关键词'}
-                  </Typography.Paragraph>
-                  <Space wrap size={[6, 6]}>
-                    <span className="hp-tag hp-tag--blue">{TYPE_LABEL[item.resourceType as Exclude<Filter, 'all'>]}</span>
-                    <span className="hp-tag hp-tag--plain">{item.fileFormat.toUpperCase()} · {item.fileSizeMb}MB</span>
-                    {item.digitalHumanExplain && <span className="hp-tag hp-tag--amber">含讲解</span>}
-                  </Space>
-                </div>
-              </Card>
-            </Link>
-          ))}
+              </Link>
+            );
+          })}
         </div>
       )}
     </ClientPageShell>
