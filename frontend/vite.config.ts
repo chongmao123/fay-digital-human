@@ -30,6 +30,8 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       host: true,
+      // 静态模型/贴图体积大且常被编辑器占用；编辑器原子保存的临时目录也会触发 EBUSY。
+      watch: { ignored: ['**/public/models/**', '**/.*.tmpdir/**'] },
       proxy: {
         '/api': {
           target: backendOrigin,
@@ -40,6 +42,11 @@ export default defineConfig(({ mode }) => {
           target: backendOrigin.replace(/^http/, 'ws'),
           ws: true,
           changeOrigin: true,
+        },
+        '/ue-stream': {
+          target: 'http://127.0.0.1:8090',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/ue-stream/, ''),
         },
       },
     },

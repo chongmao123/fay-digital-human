@@ -11,9 +11,11 @@ import { ClientPageShell } from '@/components/client/ClientPageShell';
 import { useAuth } from '@/contexts/AuthContext';
 import type { ClientSettings } from '@/types/client';
 import { clearClientCredential, loadClientSettings, saveClientSettings } from '@/utils/storage';
+import { DEFAULT_TTS_VOICE, TTS_VOICE_OPTIONS } from '@/utils/voiceOptions';
 
 const DEFAULT_SETTINGS: ClientSettings = {
   selectedDigitalHumanId: '',
+  ttsVoice: DEFAULT_TTS_VOICE,
   showSubtitles: true,
   showDateWeather: true,
   digitalHumanVolume: 80,
@@ -123,6 +125,22 @@ export const ClientSettingsPage: React.FC = () => {
 
         <section className="ap-panel ap-audio">
           <h2><SoundOutlined />声音与音量</h2>
+          <div className="ap-voice">
+            <span>语音包</span>
+            <Select
+              aria-label="语音包"
+              value={settings.ttsVoice || DEFAULT_TTS_VOICE}
+              onChange={(value) => {
+                patch({ ttsVoice: value });
+                msgApi.success('语音包已切换，返回客户端后生效');
+              }}
+              options={TTS_VOICE_OPTIONS.map((v) => ({
+                value: v.id,
+                label: `${v.gender === 'female' ? '女声' : '男声'} · ${v.name}（${v.style}）`,
+              }))}
+            />
+          </div>
+          <p className="ap-voice-tip">连接 Fay 服务后使用 Edge 语音，服务不可用时尝试浏览器朗读。</p>
           <div>数字人音量<output>{settings.digitalHumanVolume}%</output></div>
           <Slider min={0} max={100} ariaLabelForHandle="数字人音量" value={settings.digitalHumanVolume}
             onChange={(value) => patch({ digitalHumanVolume: value })} />

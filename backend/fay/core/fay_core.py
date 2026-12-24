@@ -136,6 +136,9 @@ else:
 
 import platform
 
+# 运行时包未提供 test_olipsync 时（例如纯 Web 部署）允许后端启动；
+# 缺失时只影响 UE 原生唇形，Web 端 viseme 由 core/drive_signals.py 生成。
+LipSyncGenerator = None
 
 if platform.system() == "Windows":
 
@@ -154,7 +157,10 @@ if platform.system() == "Windows":
         sys.path.insert(0, _lipsync_dir)
 
 
-    from test_olipsync import LipSyncGenerator
+    try:
+        from test_olipsync import LipSyncGenerator
+    except ImportError:
+        LipSyncGenerator = None
 
 
     
@@ -2272,7 +2278,8 @@ class FeiFei:
 
 
                         try:
-
+                            if LipSyncGenerator is None:
+                                raise RuntimeError('LipSyncGenerator unavailable (runtime package not installed)')
 
                             lip_sync_generator = LipSyncGenerator()
 

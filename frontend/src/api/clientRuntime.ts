@@ -1,12 +1,14 @@
 import { http, USE_MOCK } from './http';
 import { mockQaPairs, mockResources } from './mockData';
-import type { WeatherInfo } from '@/types/client';
+import type { DriveSignals, WeatherInfo } from '@/types/client';
 import type { DigitalHumanConfig, ResourceItem } from '@/types/digitalHuman';
+import type { TtsVoiceOption } from '@/utils/voiceOptions';
 
 export interface DialogueReplyResult {
   replyText: string;
   matchedResources: ResourceItem[];
   source: 'knowledge_base' | 'llm';
+  drive?: DriveSignals;
 }
 
 export const clientRuntimeApi = {
@@ -96,5 +98,25 @@ export const clientRuntimeApi = {
       question: params.question,
       history: params.history.slice(-6),
     });
+  },
+
+  /** 使用服务端 Edge TTS 合成语音，返回 audio/mpeg Blob。 */
+  async synthesizeSpeech(params: {
+    text: string;
+    voice: string;
+    rate?: number;
+    signal?: AbortSignal;
+  }): Promise<Blob> {
+    // 演示账号没有 Fay 令牌。沿用对话层的浏览器朗读回退，避免向后端发送模拟对话。
+    if (USE_MOCK) throw new Error('演示模式使用浏览器朗读');
+    return http.post('/client/tts', params, {
+      responseType: 'blob',
+      timeout: 30000,
+      signal: params.signal,
+    });
+  },
+
+  async listTtsVoices(): Promise<{ voices: TtsVoiceOption[]; defaultVoice: string }> {
+    return http.get('/client/tts/voices');
   },
 };

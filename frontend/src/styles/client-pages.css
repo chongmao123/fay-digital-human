@@ -304,6 +304,8 @@
 .ap-audio output { margin-left: auto; color: var(--ap-blue); font-weight: 600; font-variant-numeric: tabular-nums; }
 .ap-audio .ant-slider { margin-block: 10px 24px; }
 .ap-audio .ant-slider:last-child { margin-bottom: 6px; }
+.ap-voice .ant-select { flex: 1; min-width: 0; }
+.ap-audio .ap-voice-tip { margin: 8px 0 18px; font-size: 13px; color: var(--ap-muted); }
 .ap-page .ap-settings .ant-slider-track { background: linear-gradient(90deg, #4374fa, #7967ef) !important; }
 .ap-page .ap-settings .ant-switch-checked { background: var(--ap-blue) !important; }
 

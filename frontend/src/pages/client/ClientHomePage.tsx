@@ -31,9 +31,11 @@ import { ResourceShowcasePanel } from '@/components/client/ResourceShowcasePanel
 import { AgentShowcasePanel } from '@/components/client/AgentShowcasePanel';
 import { useDigitalHumanDialogue } from '@/hooks/useDigitalHumanDialogue';
 import type { ParsedVoiceCommand } from '@/utils/voiceCommands';
+import { DEFAULT_TTS_VOICE } from '@/utils/voiceOptions';
 
 const DEFAULT_SETTINGS: ClientSettings = {
   selectedDigitalHumanId: '',
+  ttsVoice: DEFAULT_TTS_VOICE,
   showSubtitles: true,
   showDateWeather: true,
   digitalHumanVolume: 80,
@@ -62,7 +64,6 @@ export const ClientHomePage: React.FC = () => {
     queryKey: ['digitalHumans'],
     queryFn: digitalHumanApi.list,
   });
-  const { data: avatars = [] } = useQuery({ queryKey: ['avatars'], queryFn: assetsApi.listAvatars });
   const { data: backgrounds = [] } = useQuery({
     queryKey: ['backgrounds'],
     queryFn: assetsApi.listBackgrounds,
@@ -78,10 +79,6 @@ export const ClientHomePage: React.FC = () => {
     return enabled.find((d) => d.id === settings.selectedDigitalHumanId) ?? enabled[0];
   }, [digitalHumans, settings.selectedDigitalHumanId]);
 
-  const currentAvatar = useMemo(
-    () => avatars.find((a) => a.id === currentDigitalHuman?.avatarId),
-    [avatars, currentDigitalHuman],
-  );
   const currentBackground = useMemo(
     () => backgrounds.find((b) => b.id === currentDigitalHuman?.backgroundId),
     [backgrounds, currentDigitalHuman],
@@ -133,6 +130,7 @@ export const ClientHomePage: React.FC = () => {
   const dialogue = useDigitalHumanDialogue({
     digitalHuman: currentDigitalHuman,
     volume: settings.digitalHumanVolume,
+    ttsVoice: settings.ttsVoice || DEFAULT_TTS_VOICE,
     disabled: activeModule === 'resources',
     onVoiceCommand: handleVoiceCommand,
   });
@@ -155,16 +153,12 @@ export const ClientHomePage: React.FC = () => {
   };
 
   const speakExplanation = (text: string) => {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'zh-CN';
-    utter.volume = settings.digitalHumanVolume / 100;
-    window.speechSynthesis.speak(utter);
+    // 资源讲解与智能体台词同样使用当前选中的 Edge 语音包。
+    void dialogue.speakText(text);
   };
 
   const stopExplanation = () => {
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    dialogue.stopSpeech();
   };
 
   if (isLoading || !currentDigitalHuman) {
@@ -202,7 +196,8 @@ export const ClientHomePage: React.FC = () => {
           <DigitalHumanStage3D
             animationState={dialogue.mode === 'lecture' ? 'explaining' : dialogue.state}
             isSpeaking={dialogue.isSpeaking}
-            avatarRole={currentAvatar?.presetRole || currentAvatar?.name}
+            speechCue={dialogue.speechCue}
+            avatarRole={currentDigitalHuman.name}
             sceneName={currentBackground?.name}
           />
         </div>

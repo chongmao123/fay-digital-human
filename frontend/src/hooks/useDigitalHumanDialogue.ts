@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { clientRuntimeApi } from '@/api/clientRuntime';
-import type { ChatMessage, DialogueMode, DialogueState } from '@/types/client';
+import type { ChatMessage, DialogueMode, DialogueState, DriveSignals, SpeechCue } from '@/types/client';
 import type { DigitalHumanConfig, ResourceItem } from '@/types/digitalHuman';
 import { mapApiErrorMessage, ApiRequestError } from '@/utils/errorMessages';
 import { segmentTextForTts } from '@/utils/ttsSegmenter';
@@ -9,6 +9,8 @@ import { parseVoiceCommand, type ParsedVoiceCommand } from '@/utils/voiceCommand
 interface UseDigitalHumanDialogueOptions {
   digitalHuman: DigitalHumanConfig | null;
   volume: number;
+  /** 语音包 id（Edge TTS）；默认 zh-CN-XiaoxiaoNeural */
+  ttsVoice?: string;
   disabled?: boolean;
   onVoiceCommand?: (cmd: ParsedVoiceCommand, recentResources: ResourceItem[]) => void;
 }
@@ -21,6 +23,7 @@ const MAX_MESSAGES = 100;
 export function useDigitalHumanDialogue({
   digitalHuman,
   volume,
+  ttsVoice = 'zh-CN-XiaoxiaoNeural',
   disabled = false,
   onVoiceCommand,
 }: UseDigitalHumanDialogueOptions) {
@@ -30,6 +33,7 @@ export function useDigitalHumanDialogue({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [subtitleText, setSubtitleText] = useState('');
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [speechCue, setSpeechCue] = useState<SpeechCue | null>(null);
   const [listeningLeftSec, setListeningLeftSec] = useState(LISTENING_TIMEOUT_SEC);
   const [lastMatchedResources, setLastMatchedResources] = useState<ResourceItem[]>([]);
 
@@ -40,6 +44,11 @@ export function useDigitalHumanDialogue({
   const thinkTimerRef = useRef<number | null>(null);
   const idleExpireTimerRef = useRef<number | null>(null);
   const ttsAbortRef = useRef(false);
+  const ttsAbortControllerRef = useRef<AbortController | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const audioCleanupRef = useRef<(() => void) | null>(null);
+  const speechSeqRef = useRef(0);
 
   stateRef.current = state;
   modeRef.current = mode;
@@ -55,9 +64,23 @@ export function useDigitalHumanDialogue({
 
   const stopSpeech = useCallback(() => {
     ttsAbortRef.current = true;
+    ttsAbortControllerRef.current?.abort();
+    ttsAbortControllerRef.current = null;
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.src = '';
+      audioRef.current = null;
+    }
+    audioCleanupRef.current?.();
+    audioCleanupRef.current = null;
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
+    setSpeechCue(null);
     setIsSpeaking(false);
   }, []);
 
@@ -92,20 +115,47 @@ export function useDigitalHumanDialogue({
   );
 
   const speakSegments = useCallback(
-    async (text: string, onAllDone?: () => void) => {
+    async (text: string, onAllDone?: () => void, drive?: DriveSignals) => {
       if (!digitalHuman) {
         onAllDone?.();
         return;
       }
       ttsAbortRef.current = false;
+      ttsAbortControllerRef.current?.abort();
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      audioCleanupRef.current?.();
+      audioCleanupRef.current = null;
+      if (audioUrlRef.current) {
+        URL.revokeObjectURL(audioUrlRef.current);
+        audioUrlRef.current = null;
+      }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      const controller = new AbortController();
+      ttsAbortControllerRef.current = controller;
+      const speakStart = performance.now();
       const segments = segmentTextForTts(text);
       setSubtitleText(text);
 
-      if (!('speechSynthesis' in window) || segments.length === 0) {
+      if (segments.length === 0) {
         setIsSpeaking(true);
+        speechSeqRef.current += 1;
+        setSpeechCue({
+          text,
+          startedAt: performance.now(),
+          rate: digitalHuman.speechRate ?? 1,
+          seq: speechSeqRef.current,
+          visemes: drive?.visemes,
+          driveOffsetMs: performance.now() - speakStart,
+          emotion: drive?.emotion,
+          action: drive?.action,
+        });
         const waitMs = Math.min(4000, Math.max(1200, text.length * 90));
         window.setTimeout(() => {
           if (!ttsAbortRef.current) {
+            setSpeechCue(null);
             setIsSpeaking(false);
             onAllDone?.();
           }
@@ -113,29 +163,110 @@ export function useDigitalHumanDialogue({
         return;
       }
 
-      window.speechSynthesis.cancel();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       setIsSpeaking(true);
 
       for (const seg of segments) {
-        if (ttsAbortRef.current) break;
-        await new Promise<void>((resolve) => {
-          const utter = new SpeechSynthesisUtterance(seg);
-          utter.lang = 'zh-CN';
-          utter.rate = digitalHuman.speechRate ?? 1.0;
-          utter.pitch = digitalHuman.pitch ?? 1.0;
-          utter.volume = Math.max(0, Math.min(1, volume / 100));
-          utter.onend = () => resolve();
-          utter.onerror = () => resolve();
-          window.speechSynthesis.speak(utter);
-        });
+        if (ttsAbortRef.current || controller.signal.aborted) break;
+        let playedByEdge = false;
+        try {
+          const blob = await clientRuntimeApi.synthesizeSpeech({
+            text: seg,
+            voice: ttsVoice,
+            rate: digitalHuman.speechRate ?? 1,
+            signal: controller.signal,
+          });
+          if (ttsAbortRef.current || controller.signal.aborted) break;
+          const url = URL.createObjectURL(blob);
+          audioUrlRef.current = url;
+          const audio = new Audio(url);
+          audio.volume = Math.max(0, Math.min(1, volume / 100));
+          audioRef.current = audio;
+          await new Promise<void>((resolve) => {
+            const cleanup = () => {
+              if (audioCleanupRef.current === cleanup) audioCleanupRef.current = null;
+              if (audioUrlRef.current === url) {
+                URL.revokeObjectURL(url);
+                audioUrlRef.current = null;
+              }
+              if (audioRef.current === audio) audioRef.current = null;
+              resolve();
+            };
+            audioCleanupRef.current = cleanup;
+            audio.onended = cleanup;
+            audio.onerror = cleanup;
+            void audio.play().then(() => {
+              if (ttsAbortRef.current || controller.signal.aborted) {
+                audio.pause();
+                cleanup();
+                return;
+              }
+              speechSeqRef.current += 1;
+              setSpeechCue({
+                text: seg,
+                startedAt: performance.now(),
+                rate: digitalHuman.speechRate ?? 1,
+                seq: speechSeqRef.current,
+                visemes: drive?.visemes,
+                driveOffsetMs: performance.now() - speakStart,
+                emotion: drive?.emotion,
+                action: drive?.action,
+              });
+            }).catch(cleanup);
+          });
+          playedByEdge = true;
+        } catch {
+          // Edge TTS 暂时不可用时回退到浏览器本地语音，保证对话不中断。
+          if (ttsAbortRef.current || controller.signal.aborted) break;
+        }
+        if (playedByEdge) continue;
+        if ('speechSynthesis' in window) {
+          await new Promise<void>((resolve) => {
+            speechSeqRef.current += 1;
+            setSpeechCue({
+              text: seg,
+              startedAt: performance.now(),
+              rate: digitalHuman.speechRate ?? 1,
+              seq: speechSeqRef.current,
+              visemes: drive?.visemes,
+              driveOffsetMs: performance.now() - speakStart,
+              emotion: drive?.emotion,
+              action: drive?.action,
+            });
+            const utter = new SpeechSynthesisUtterance(seg);
+            utter.lang = 'zh-CN';
+            utter.rate = digitalHuman.speechRate ?? 1.0;
+            utter.pitch = digitalHuman.pitch ?? 1.0;
+            utter.volume = Math.max(0, Math.min(1, volume / 100));
+            utter.onend = () => resolve();
+            utter.onerror = () => resolve();
+            window.speechSynthesis.speak(utter);
+          });
+        } else {
+          // 无浏览器语音且 Edge TTS 失败：按文本长度估算口型时长，避免对话流程卡住。
+          speechSeqRef.current += 1;
+          setSpeechCue({
+            text: seg,
+            startedAt: performance.now(),
+            rate: digitalHuman.speechRate ?? 1,
+            seq: speechSeqRef.current,
+            visemes: drive?.visemes,
+            driveOffsetMs: performance.now() - speakStart,
+            emotion: drive?.emotion,
+            action: drive?.action,
+          });
+          await new Promise<void>((resolve) => window.setTimeout(resolve, Math.min(4000, Math.max(800, seg.length * 90))));
+        }
       }
 
       if (!ttsAbortRef.current) {
+        ttsAbortControllerRef.current = null;
+        setSpeechCue(null);
         setIsSpeaking(false);
         onAllDone?.();
       }
     },
-    [digitalHuman, volume],
+    [digitalHuman, volume, ttsVoice],
   );
 
   const enterListening = useCallback(() => {
@@ -307,7 +438,7 @@ export function useDigitalHumanDialogue({
           if (stateRef.current === 'replying' && modeRef.current === 'dialogue') {
             enterListening();
           }
-        });
+        }, res.drive);
       } catch (err) {
         if (timedOut) return;
         if (thinkTimerRef.current) {
@@ -357,6 +488,7 @@ export function useDigitalHumanDialogue({
     messages,
     subtitleText,
     isSpeaking,
+    speechCue,
     listeningLeftSec,
     lastMatchedResources,
     wakeUp,
@@ -365,5 +497,6 @@ export function useDigitalHumanDialogue({
     handleUserInput,
     enterListening,
     stopSpeech,
+    speakText: (text: string) => speakSegments(text),
   };
 }

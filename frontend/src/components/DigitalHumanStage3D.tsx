@@ -1,13 +1,29 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { createAmberGuide } from './amberGuide';
-import type { DialogueState } from '@/types/client';
+import {
+  AvatarAnimator,
+  clipSetUrl,
+  loadAvatar,
+  loadClipSet,
+  type Avatar,
+  type ClipSet,
+} from 'rocketbox-threejs';
+import type { DialogueState, SpeechCue } from '@/types/client';
+import {
+  buildVisemeSteps,
+  getVisemeDuration,
+  sampleViseme,
+  type VisemeStep,
+} from '@/utils/speechVisemes';
 
 export interface DigitalHumanStage3DProps {
   /** 对应 3.2/4.3.1 的动画状态：待机、打招呼、聆听、思考、回复/讲解 */
   animationState: DialogueState | 'explaining';
   /** 是否正在语音输出（驱动唇形同步口型） */
   isSpeaking?: boolean;
+  /** 当前播报的分段（用于按音节节拍生成基本口型） */
+  speechCue?: SpeechCue | null;
   /** 预设角色名称，用于切换形象配色与配饰风格 */
   avatarRole?: string;
   /** 预设场景名称：黑盒子/白盒子/白色站台/展厅/通道/图书馆 */
@@ -47,22 +63,30 @@ function resolveRolePalette(avatarRole?: string) {
   return key ? ROLE_PALETTE[key] : ROLE_PALETTE['教育讲师'];
 }
 
+// Microsoft Rocketbox（MIT）经 rocketbox-threejs 转换的免费写实数字人：
+// 80 根 Biped 骨骼（含面部骨）+ 67 个 ARKit/viseme 表情形变 + 25 段共享动作。
+const AVATAR_BASE_URL = '/avatars/rocketbox/';
+const AVATAR_ID = 'Business_Female_03';
+const AVATAR_LOD = 'mid';
+const AVATAR_CLIPS_URL = '/avatars/rocketbox/';
+
 /**
  * 基于 Three.js 的 3D 数字人渲染舞台底座：
- * - 支持待机/打招呼/聆听/思考/讲解动画平滑融合 (lerp)
- * - 支持 2~4 秒随机眨眼与语音口型驱动
- * - 后续可将 GLTFLoader 接入 characterRoot 替换占位人形网格
+ * - 优先加载 Rocketbox 写实数字人（完整骨骼 + 表情形变 + 肢体动作），失败时回退到程序化占位人形
+ * - 肢体动作由 AvatarAnimator 播放共享动作库；口型/眨眼/微笑/视线由 morph target 驱动
+ * - 程序化占位人形保留原有姿态动画
  */
 export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
   animationState,
   isSpeaking = false,
+  speechCue = null,
   avatarRole = '教育讲师',
   sceneName = '展厅',
   interactiveOrbit = true,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const stateRef = useRef({ animationState, isSpeaking, avatarRole, sceneName });
-  stateRef.current = { animationState, isSpeaking, avatarRole, sceneName };
+  const stateRef = useRef({ animationState, isSpeaking, speechCue, avatarRole, sceneName });
+  stateRef.current = { animationState, isSpeaking, speechCue, avatarRole, sceneName };
 
   useEffect(() => {
     const container = mountRef.current;
@@ -77,26 +101,39 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       0.1,
       50,
     );
+    const camTarget = new THREE.Vector3(0, 1.025, 0);
     camera.position.set(0, 1.36, 4);
-    camera.lookAt(0, 1.025, 0);
+    camera.lookAt(camTarget);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.setClearColor(0x000000, 0);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // 默认 NoToneMapping 会把 >1 的亮度截断成白色，导致皮肤/头发洗白。
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
+    container.dataset.modelStatus = 'loading';
 
-    // 灯光系统
-    const ambient = new THREE.HemisphereLight(0xfff9f5, 0xc7d8ff, 1.82);
+    // 灯光系统：半球环境光 + 暖主光 + 冷补光 + 轮廓光，适配 Rocketbox PBR 贴图。
+    const ambient = new THREE.HemisphereLight(0xffffff, 0x8d97a5, 1.15);
     scene.add(ambient);
-    const keyLight = new THREE.DirectionalLight(0xfff3e5, 2.12);
-    keyLight.position.set(-3, 5, 5);
-    const fill = new THREE.DirectionalLight(0xc6dcff, 1.2);
-    fill.position.set(4, 2, 2);
-    scene.add(fill);
+    const keyLight = new THREE.DirectionalLight(0xfff4e8, 2.1);
+    keyLight.position.set(1.8, 3.2, 3.2);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.bias = -0.0004;
     scene.add(keyLight);
-    const rimLight = new THREE.PointLight(initialTheme.ring, 6, 10);
+    const fillLight = new THREE.DirectionalLight(0xe8f0ff, 1.0);
+    fillLight.position.set(-2.4, 1.6, 2.4);
+    scene.add(fillLight);
+    const rimFill = new THREE.DirectionalLight(0xdfe9ff, 1.3);
+    rimFill.position.set(-1.5, 2.8, -2.5);
+    scene.add(rimFill);
+    const rimLight = new THREE.PointLight(initialTheme.ring, 0.35, 10);
     rimLight.position.set(-2, 2.5, -1.5);
     scene.add(rimLight);
 
@@ -108,19 +145,22 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
     });
     const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(.61, .65, .065, 80), floorMat);
     pedestal.position.y = -.033;
-    scene.add(pedestal);
+    pedestal.receiveShadow = true;
+    const platform = new THREE.Group();
+    platform.add(pedestal);
+    scene.add(platform);
 
     const ringMat = new THREE.MeshBasicMaterial({ color: initialTheme.ring });
     const glowRing = new THREE.Mesh(new THREE.TorusGeometry(.603, .006, 10, 80), ringMat);
     glowRing.rotation.x = Math.PI / 2;
     glowRing.position.y = 0.01;
-    scene.add(glowRing);
+    platform.add(glowRing);
     const lightBand = new THREE.Mesh(
       new THREE.CylinderGeometry(.64, .65, .018, 80),
       new THREE.MeshBasicMaterial({ color: 0x709aff }),
     );
     lightBand.position.y = -.057;
-    scene.add(lightBand);
+    platform.add(lightBand);
 
     // 透明画布上用渐隐的接触阴影把脚和底座连接起来。
     const shade = new THREE.Mesh(new THREE.CircleGeometry(.47, 48), new THREE.ShaderMaterial({
@@ -134,12 +174,13 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
     shade.rotation.x = -Math.PI / 2;
     shade.scale.y = .65;
     shade.position.y = .002;
-    scene.add(shade);
+    platform.add(shade);
 
     // 数字人根骨骼节点
     const characterRoot = new THREE.Group();
     scene.add(characterRoot);
 
+    // ---------- 程序化占位人形（模型加载失败时兜底） ----------
     const palette = resolveRolePalette(stateRef.current.avatarRole);
     const {
       suitMat, secondaryMat, accentMat, headGroup, leftEye, rightEye, mouthMesh, leftArmGroup, rightArmGroup,
@@ -154,11 +195,103 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
     thinkHalo.position.set(0, 2.165, 0);
     characterRoot.add(thinkHalo);
 
+    const proceduralParts = [...characterRoot.children];
+    // 先藏起占位人形，避免真实模型加载前闪现；全部加载失败时再恢复。
+    proceduralParts.forEach((part) => {
+      part.visible = false;
+    });
+
+    // ---------- Rocketbox 写实数字人（骨骼 + 表情形变 + 动作库） ----------
+    let modelReady = false;
+    let avatar: Avatar | null = null;
+    let animator: AvatarAnimator | null = null;
+    let clipSet: ClipSet | null = null;
+    let currentClipName = 'idle';
+    let waveCueSeq = -1;
+    let waveStartedAt = 0;
+    let disposed = false;
+
+    let framingReady = false;
+    const modelBox = new THREE.Box3();
+    let homeDistance = 4;
+    let zoomFactor = 1;
+
+    const computeHomeDistance = (aspect: number) => {
+      if (!framingReady) return 4;
+      const size = modelBox.getSize(new THREE.Vector3());
+      const fitHeight = Math.max(1.2, size.y * 1.26);
+      const fitWidth = Math.max(0.7, size.x * 1.22);
+      const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      return Math.max(fitHeight / (2 * tan), fitWidth / (2 * tan * Math.max(0.4, aspect)));
+    };
+
+    const playClip = (name: string, restart = false) => {
+      if (!animator || !clipSet || !avatar) return;
+      const clip = clipSet.clipFor(name, avatar);
+      if (!clip) return;
+      animator.play(clip, { fade: name === 'wave' ? 0.25 : 0.4, restart });
+      currentClipName = name;
+      if (name === 'wave') waveStartedAt = performance.now();
+    };
+
+    void (async () => {
+      const loadedAvatar = await loadAvatar(
+        `${AVATAR_BASE_URL}${AVATAR_ID}.${AVATAR_LOD}.glb`,
+        { castShadow: true, receiveShadow: true },
+      );
+      if (disposed) {
+        loadedAvatar.dispose();
+        return;
+      }
+      avatar = loadedAvatar;
+      const loadedClips = await loadClipSet(clipSetUrl('female', AVATAR_CLIPS_URL));
+      // 等待动作库时若页面卸载，清理函数已释放 avatar。
+      if (disposed) return;
+      clipSet = loadedClips;
+      characterRoot.add(loadedAvatar.scene);
+      animator = new AvatarAnimator(loadedAvatar, { fade: 0.4 });
+      playClip('idle');
+
+      proceduralParts.forEach((part) => {
+        part.visible = false;
+      });
+      modelReady = true;
+      container.dataset.modelStatus = 'ready';
+
+      // 按模型包围盒取景：全身入镜、居中，不切脚。
+      characterRoot.updateMatrixWorld(true);
+      modelBox.makeEmpty();
+      modelBox.expandByObject(loadedAvatar.scene);
+      const size = modelBox.getSize(new THREE.Vector3());
+      const center = modelBox.getCenter(new THREE.Vector3());
+      // 写实角色比备用角色小，缩小底座以免碰到名牌和窗口下沿。
+      platform.scale.setScalar(0.76);
+      camTarget.set(center.x, center.y - size.y * 0.035, center.z);
+      framingReady = true;
+      zoomFactor = 1;
+      homeDistance = computeHomeDistance(camera.aspect);
+      camera.position.set(camTarget.x, camTarget.y + 0.1, camTarget.z + homeDistance);
+      camera.lookAt(camTarget);
+    })().catch((error) => {
+      if (disposed) return;
+      console.warn('[DigitalHumanStage3D] Rocketbox avatar load failed, using placeholder:', error);
+      animator?.dispose();
+      animator = null;
+      avatar?.scene.removeFromParent();
+      avatar?.dispose();
+      avatar = null;
+      modelReady = false;
+      container.dataset.modelStatus = 'fallback';
+      // 加载失败时恢复程序化占位人形，避免白屏。
+      proceduralParts.forEach((part) => {
+        part.visible = true;
+      });
+    });
+
     // 交互轨道控制（简易零依赖拖拽旋转+滚轮缩放）
     let isDragging = false;
     let prevX = 0;
     let targetYaw = 0;
-    let targetCamZ = camera.position.z;
 
     const onPointerDown = (e: PointerEvent) => {
       if (!interactiveOrbit) return;
@@ -175,7 +308,7 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
     };
     const onWheel = (e: WheelEvent) => {
       if (!interactiveOrbit) return;
-      targetCamZ = THREE.MathUtils.clamp(targetCamZ + e.deltaY * 0.002, 2.2, 5.4);
+      zoomFactor = THREE.MathUtils.clamp(zoomFactor + e.deltaY * 0.001, 0.72, 1.45);
     };
 
     const dom = renderer.domElement;
@@ -191,23 +324,46 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      homeDistance = computeHomeDistance(camera.aspect);
     };
     const resizeObserver = new ResizeObserver(onResize);
     resizeObserver.observe(container);
 
-    // 随机眨眼调度器（2-4秒随机）
+    let animId = 0;
+    // 随机眨眼调度器（2~4秒随机）
     let nextBlinkTime = performance.now() + 2000 + Math.random() * 2000;
     let blinkEndTime = 0;
-    let animId = 0;
+
+    // 真实模型的表情/口型平滑值
+    const pose = {
+      gazeX: 0,
+      gazeY: 0,
+      open: 0,
+      round: 0,
+      smile: 0.12,
+      lid: 0.0,
+    };
+
+    let lastCueSeq = -1;
+    let visemeSteps: VisemeStep[] = [];
+    let visemeTotalMs = 0;
 
     const clock = new THREE.Clock();
+    const damp = THREE.MathUtils.damp;
 
     const animate = () => {
       animId = requestAnimationFrame(animate);
-      const elapsed = clock.getElapsedTime();
+      const dt = Math.min(clock.getDelta(), 0.06);
+      animator?.update(dt);
+      const elapsed = clock.elapsedTime;
       const now = performance.now();
-      const { animationState: curState, isSpeaking: speaking, avatarRole: curRole, sceneName: curScene } =
-        stateRef.current;
+      const {
+        animationState: curState,
+        isSpeaking: speaking,
+        speechCue: cue,
+        avatarRole: curRole,
+        sceneName: curScene,
+      } = stateRef.current;
 
       // 实时同步场景和角色配色
       const theme = resolveSceneTheme(curScene);
@@ -220,16 +376,7 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       secondaryMat.color.setHex(pal.secondary);
       accentMat.color.setHex(pal.accent);
 
-      // 眨眼（2~4秒随机间隔）
-      if (now >= nextBlinkTime) {
-        blinkEndTime = now + 140;
-        nextBlinkTime = now + 2000 + Math.random() * 2000;
-      }
-      const eyeScaleY = now < blinkEndTime ? 0.1 : 1;
-      leftEye.scale.y = THREE.MathUtils.lerp(leftEye.scale.y, eyeScaleY, 0.45);
-      rightEye.scale.y = THREE.MathUtils.lerp(rightEye.scale.y, eyeScaleY, 0.45);
-
-      // 目标姿态角（用于动画融合）
+      // ---------- 程序化占位人形姿态（原有逻辑） ----------
       let leftArmZ = 0.14;
       let leftArmX = 0;
       let rightArmZ = -0.14;
@@ -266,7 +413,6 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
         rightArmZ = -0.14 - Math.sin(elapsed * 1.5) * 0.03;
       }
 
-      // 动画平滑融合 (Animation Blending)
       leftArmGroup.rotation.z = THREE.MathUtils.lerp(leftArmGroup.rotation.z, leftArmZ, 0.1);
       leftArmGroup.rotation.x = THREE.MathUtils.lerp(leftArmGroup.rotation.x, leftArmX, 0.1);
       rightArmGroup.rotation.z = THREE.MathUtils.lerp(rightArmGroup.rotation.z, rightArmZ, 0.1);
@@ -279,15 +425,160 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
         0.1,
       );
 
-      // 呼吸起伏 + 旋转控制
-      characterRoot.position.y = .003;
-      headGroup.position.y = 1.605 + Math.sin(elapsed * 1.8) * .008;
-      characterRoot.rotation.y = THREE.MathUtils.lerp(characterRoot.rotation.y, targetYaw, 0.12);
-      camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.1);
-
-      // 唇形驱动（口型张合）
+      const eyeScale = now < blinkEndTime ? 0.1 : 1;
+      leftEye.scale.y = rightEye.scale.y = damp(leftEye.scale.y, eyeScale, 24, dt);
       const mouthTargetY = speaking ? 1 + Math.abs(Math.sin(elapsed * 18)) * 2.4 : 1;
       mouthMesh.scale.y = THREE.MathUtils.lerp(mouthMesh.scale.y, mouthTargetY, 0.45);
+
+      // 动作库自带骨盆起伏与呼吸，不再叠加整体上下浮动，只保留旋转控制。
+      characterRoot.rotation.y = THREE.MathUtils.lerp(characterRoot.rotation.y, targetYaw, 0.12);
+      camera.position.z = damp(camera.position.z, camTarget.z + homeDistance * zoomFactor, 7, dt);
+      camera.position.y = damp(camera.position.y, camTarget.y + (modelReady ? 0.10 : 0.335), 6, dt);
+      camera.position.x = camTarget.x;
+      camera.lookAt(camTarget);
+
+      // ---------- Rocketbox 口型采样 ----------
+      let mouthOpenTarget = 0;
+      let roundingTarget = 0;
+      if (speaking) {
+        if (cue) {
+          if (cue.seq !== lastCueSeq) {
+            lastCueSeq = cue.seq;
+            // 后端有 viseme 时间轴时优先使用；无驱动信号时回退本地估算。
+            visemeSteps = cue.visemes?.length ? cue.visemes : buildVisemeSteps(cue.text, cue.rate);
+            visemeTotalMs = getVisemeDuration(visemeSteps);
+          }
+          const cueMs = now - cue.startedAt + (cue.driveOffsetMs ?? 0);
+          const sample = sampleViseme(visemeSteps, cueMs);
+          if (sample) {
+            mouthOpenTarget = sample.opening;
+            roundingTarget = sample.rounding;
+          } else if (cueMs > visemeTotalMs + 40) {
+            // 估算时长偏短但实际还在播：退化成通用开合，避免提前闭嘴。
+            mouthOpenTarget = 0.25 + 0.35 * Math.abs(Math.sin(elapsed * 11));
+            roundingTarget = (Math.sin(elapsed * 4) + 1) * 0.5;
+          }
+        } else {
+          // 没有文本线索（资源讲解等场景）时用固定节奏开合兜底。
+          mouthOpenTarget = 0.28 + 0.34 * Math.abs(Math.sin(elapsed * 12));
+          roundingTarget = (Math.sin(elapsed * 4.3) + 1) * 0.5;
+        }
+      }
+
+      // ---------- Rocketbox：表情与视线目标 ----------
+      const gazeXTarget = 0;
+      let gazeYTarget = 0;
+      let smileTarget = 0.12;
+
+      if (curState === 'greeting') {
+        smileTarget = 0.55;
+      } else if (curState === 'listening') {
+        smileTarget = 0.28;
+      } else if (curState === 'thinking') {
+        gazeYTarget = 0.6;
+        smileTarget = 0.04;
+      } else if (curState === 'replying' || curState === 'explaining') {
+        smileTarget = 0.34;
+      }
+      // 后端 action / emotion 覆盖本地表情目标（无驱动时保持原行为）。
+      const driveAction = cue?.action;
+      if (driveAction) {
+        const intensity = THREE.MathUtils.clamp(driveAction.intensity ?? 0, 0, 1);
+        if (driveAction.behavior === 'nod' || driveAction.behavior === 'thanks') {
+          smileTarget = Math.max(smileTarget, 0.4 + 0.3 * intensity);
+        } else if (driveAction.behavior === 'think') {
+          gazeYTarget = 0.6;
+        } else if (driveAction.behavior === 'wave' || driveAction.behavior === 'invite') {
+          smileTarget = 0.5 + 0.3 * intensity;
+        } else if (driveAction.behavior === 'warn' || driveAction.behavior === 'reject') {
+          smileTarget = 0.02;
+        }
+        if (driveAction.affect === 'warm' || driveAction.affect === 'excited') {
+          smileTarget = Math.max(smileTarget, 0.5 + 0.3 * intensity);
+        } else if (driveAction.affect === 'sad' || driveAction.affect === 'sorry' || driveAction.affect === 'serious') {
+          smileTarget = Math.min(smileTarget, 0.06);
+        }
+      }
+      if (typeof cue?.emotion === 'number') {
+        smileTarget = THREE.MathUtils.clamp(
+          smileTarget + THREE.MathUtils.clamp(cue.emotion, -2, 2) * 0.12,
+          0,
+          1,
+        );
+      }
+      if (speaking) {
+        smileTarget += 0.06;
+      }
+
+      pose.gazeX = damp(pose.gazeX, gazeXTarget, 5, dt);
+      pose.gazeY = damp(pose.gazeY, gazeYTarget, 5, dt);
+      pose.open = damp(pose.open, mouthOpenTarget, 22, dt);
+      pose.round = damp(pose.round, roundingTarget, 14, dt);
+      pose.smile = damp(pose.smile, smileTarget, 6, dt);
+      if (now >= nextBlinkTime) {
+        blinkEndTime = now + 140;
+        nextBlinkTime = now + 2000 + Math.random() * 2000;
+      }
+
+      if (modelReady && avatar) {
+        // ---------- Rocketbox 表情形变：口型 + 眨眼 + 微笑 + 视线 ----------
+        // 口型：开合度映射到 ARKit 的 JawOpen，圆唇度叠加 Funnel/Pucker；
+        // 后端 viseme 时间轴与本地节拍估算都通过同一组 opening/rounding 采样。
+        const open = THREE.MathUtils.clamp(pose.open, 0, 1);
+        const round = THREE.MathUtils.clamp(pose.round, 0, 1);
+        avatar.setMorph('AK_25_JawOpen', open * 0.55);
+        avatar.setMorph('AK_32_MouthFunnel', round * open * 0.55);
+        avatar.setMorph('AK_38_MouthPucker', round * open * 0.35);
+
+        // 微笑：嘴角上扬 + 轻微眼轮匝肌收缩；情绪低时收窄。
+        const smile = THREE.MathUtils.clamp(pose.smile, 0, 1);
+        avatar.setMorph('AK_44_MouthSmileLeft', smile * 0.75);
+        avatar.setMorph('AK_45_MouthSmileRight', smile * 0.75);
+        avatar.setMorph('AK_42_MouthShrugLower', smile * 0.2);
+
+        // 眨眼：随机 2~4 秒调度，EyeBlink 形变闭合上下眼睑。
+        const blink = now < blinkEndTime ? 1 : 0;
+        pose.lid = damp(pose.lid, blink, now < blinkEndTime ? 32 : 16, dt);
+        const lid = THREE.MathUtils.clamp(pose.lid, 0, 1);
+        avatar.setMorph('AK_09_EyeBlinkLeft', lid);
+        avatar.setMorph('AK_10_EyeBlinkRight', lid);
+
+        // 视线：思考时向上看（EyeLookUp）；gazeX 暂保持居中。
+        const gazeY = THREE.MathUtils.clamp(pose.gazeY, 0, 1);
+        avatar.setMorph('AK_17_EyeLookUpLeft', gazeY);
+        avatar.setMorph('AK_18_EyeLookUpRight', gazeY);
+
+        // 身体动作：按对话状态切换 Rocketbox 共享动作库（含完整肢体/手部动作）。
+        if (animator) {
+          let desiredClip = 'idle';
+          if (curState === 'greeting') {
+            if (cue) waveCueSeq = cue.seq;
+            desiredClip = 'wave';
+          } else if (curState === 'listening') {
+            // 唤醒问候时 state 会很快从 greeting 切到 listening，这里在首个播报分段触发一次挥手。
+            if (speaking && cue && cue.seq !== waveCueSeq && currentClipName !== 'wave') {
+              waveCueSeq = cue.seq;
+              playClip('wave', true);
+            }
+            const waveDone = currentClipName === 'wave' && now - waveStartedAt > 5200;
+            desiredClip = waveDone ? 'listen' : currentClipName === 'wave' ? 'wave' : 'listen';
+          } else if (curState === 'thinking') {
+            desiredClip = 'idle_look_around';
+          } else if (curState === 'replying' || curState === 'explaining') {
+            desiredClip = speaking ? 'talk' : 'idle';
+          }
+          if (driveAction?.behavior === 'wave' || driveAction?.behavior === 'invite') {
+            desiredClip = 'wave';
+          } else if (driveAction?.behavior === 'nod' || driveAction?.behavior === 'thanks') {
+            desiredClip = 'talk';
+          }
+          if (desiredClip !== currentClipName) {
+            playClip(desiredClip, desiredClip === 'wave');
+          } else if (desiredClip === 'wave' && animator.current?.paused) {
+            playClip('idle');
+          }
+        }
+      }
 
       renderer.render(scene, camera);
     };
@@ -295,23 +586,38 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
     animate();
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
       dom.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       dom.removeEventListener('wheel', onWheel);
+
+      animator?.dispose();
+      animator = null;
+      clipSet = null;
+      avatar?.scene.removeFromParent();
+      avatar?.dispose();
+      avatar = null;
+      modelReady = false;
+
       const materials = new Set<THREE.Material>();
-      const geometries = new Set<THREE.BufferGeometry>();
-      scene.traverse((node) => {
-        if (!(node instanceof THREE.Mesh)) return;
-        geometries.add(node.geometry);
-        if (Array.isArray(node.material)) node.material.forEach((m) => materials.add(m));
-        else materials.add(node.material);
+      scene.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.geometry.dispose();
+        const meshMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        meshMaterials.forEach((material) => materials.add(material));
       });
-      geometries.forEach((geometry) => geometry.dispose());
-      materials.forEach((material) => material.dispose());
+      materials.forEach((material) => {
+        Object.values(material).forEach((value) => {
+          if (value instanceof THREE.Texture) value.dispose();
+        });
+        material.dispose();
+      });
       renderer.dispose();
+      dom.remove();
     };
   }, [interactiveOrbit]);
 

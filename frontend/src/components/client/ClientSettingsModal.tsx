@@ -3,6 +3,7 @@ import { Button, Divider, Modal, Select, Slider, Space, Switch, Typography } fro
 import { LogoutOutlined, SettingOutlined } from '@ant-design/icons';
 import type { ClientSettings } from '@/types/client';
 import type { DigitalHumanConfig } from '@/types/digitalHuman';
+import { DEFAULT_TTS_VOICE, TTS_VOICE_OPTIONS } from '@/utils/voiceOptions';
 
 interface ClientSettingsModalProps {
   open: boolean;
@@ -62,6 +63,23 @@ export const ClientSettingsModal: React.FC<ClientSettingsModalProps> = ({
             options={sortedHumans.map((d) => ({
               value: d.id,
               label: `${d.ownerType === 'system' ? '[系统]' : '[我的]'} ${d.name}`,
+            }))}
+          />
+        </div>
+
+        <div>
+          <Typography.Text strong>语音包</Typography.Text>
+          <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginBottom: 6 }}>
+            连接 Fay 服务后，下一句使用所选的 Edge 语音。
+          </Typography.Paragraph>
+          <Select
+            aria-label="语音包"
+            style={{ width: '100%' }}
+            value={settings.ttsVoice || DEFAULT_TTS_VOICE}
+            onChange={(val) => onChangeSettings({ ttsVoice: val })}
+            options={TTS_VOICE_OPTIONS.map((v) => ({
+              value: v.id,
+              label: `${v.gender === 'female' ? '女声' : '男声'} · ${v.name}（${v.style}）`,
             }))}
           />
         </div>
