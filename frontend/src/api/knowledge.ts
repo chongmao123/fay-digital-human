@@ -1,11 +1,14 @@
 import { http, USE_MOCK } from './http';
+import { visibleItems } from '@/utils/ownership';
 import { mockDocFiles, mockKnowledgeBases, mockQaPairs } from './mockData';
 import type { EnableStatus, KnowledgeBase, KnowledgeDocFile, KnowledgeQaPair } from '@/types/digitalHuman';
 
 export const knowledgeApi = {
   async list(kbType: 'doc' | 'qa'): Promise<KnowledgeBase[]> {
-    if (USE_MOCK) return mockKnowledgeBases.filter((k) => k.kbType === kbType);
-    return http.get('/knowledge-bases', { params: { kbType } });
+    const items = USE_MOCK
+      ? mockKnowledgeBases.filter((k) => k.kbType === kbType)
+      : await http.get<unknown, KnowledgeBase[]>('/knowledge-bases', { params: { kbType } });
+    return visibleItems(items);
   },
 
   async create(payload: Omit<KnowledgeBase, 'id' | 'createdAt' | 'status' | 'itemCount'>): Promise<KnowledgeBase> {
@@ -107,7 +110,7 @@ export const knowledgeApi = {
   async batchDeleteQaPairs(kbId: string, ids: string[]): Promise<void> {
     if (USE_MOCK) {
       for (let i = mockQaPairs.length - 1; i >= 0; i -= 1) {
-        if (ids.includes(mockQaPairs[i].id)) {
+        if (mockQaPairs[i].kbId === kbId && ids.includes(mockQaPairs[i].id)) {
           mockQaPairs.splice(i, 1);
         }
       }

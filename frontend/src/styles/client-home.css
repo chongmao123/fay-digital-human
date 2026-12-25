@@ -12,9 +12,9 @@
 .amber-client {
   --gutter: clamp(18px, 2vw, 42px);
   --dock: clamp(430px, 32vw, 560px);
-  --blue: #4159df;
-  --muted: #586988;
-  --border: #dce5f6;
+  --blue: var(--hp-accent);
+  --muted: var(--amber-muted);
+  --border: var(--hp-line);
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--dock);
   height: 100vh;
@@ -86,65 +86,6 @@
 .amber-forecast .anticon { color: var(--blue); font-size: 20px; }
 .amber-forecast .anticon-sun { color: #e69020; }
 
-.amber-scene { position: relative; min-width: 0; min-height: 0; }
-.amber-stage { position: absolute; inset: 0; --stage-backdrop: transparent; }
-.amber-stage > div { min-height: 0 !important; }
-.amber-stage canvas { display: block; touch-action: none; }
-
-.amber-persona, .amber-scene .amber-expand, .amber-subtitle {
-  position: absolute;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, .85);
-  border: 1px solid #ffffffd9;
-  box-shadow: 0 8px 30px #3358a119;
-  backdrop-filter: blur(16px);
-}
-
-.amber-persona {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  left: var(--gutter);
-  bottom: var(--gutter);
-  padding: 12px 18px;
-  max-width: 66%;
-  pointer-events: none;
-}
-
-.amber-persona strong, .amber-persona > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.amber-persona strong { font-size: 16px; }
-.amber-persona > span { border-left: 1px solid var(--border); padding-left: 12px; color: #495f86; font-size: 14px; }
-.amber-persona .anticon { color: var(--blue); margin-right: 5px; }
-.amber-client .amber-scene .amber-expand {
-  top: var(--gutter);
-  right: var(--gutter);
-  color: var(--blue);
-  padding: 12px 18px;
-  background: #fffd;
-}
-.amber-client .amber-expand:hover { background: white; box-shadow: 0 6px 24px #345ac638; }
-.amber-scene:has(.amber-subtitle) {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  grid-template-columns: minmax(0, 1fr);
-}
-.amber-scene:has(.amber-subtitle) .amber-stage { position: relative; min-height: 0; }
-.amber-scene .amber-subtitle {
-  position: relative;
-  margin: 0 auto min(2vh, var(--gutter));
-}
-.amber-subtitle {
-  max-width: min(820px, 85vw);
-  width: max-content;
-  max-height: 24dvh;
-  overflow-y: auto;
-  padding: 14px 30px;
-  font-size: clamp(17px, 1.45vw, 28px);
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.amber-scene:has(.amber-subtitle) .amber-persona { bottom: auto; top: var(--gutter); }
-
 .amber-dock {
   display: flex;
   flex-direction: column;
@@ -152,11 +93,12 @@
   min-height: 0;
   margin: var(--gutter) var(--gutter) var(--gutter) 0;
   padding: 0 clamp(16px, 1.4vw, 28px) clamp(16px, 1.4vw, 28px);
-  background: linear-gradient(154deg, #ffffffef, #f7faffdf);
+  background: linear-gradient(164deg, #fffffff7, #f3f7ffed 78%, #ffffffed);
   box-shadow: 0 18px 56px #1b37761f, inset 0 1px 0 #fff;
   border-radius: 26px;
   border: 1px solid #ffffffda;
   backdrop-filter: blur(22px);
+  animation: amber-arrive .26s var(--hp-ease-out);
 }
 
 .amber-tabs {
@@ -286,7 +228,8 @@
   margin-top: 28px;
 }
 .amber-wake .anticon { font-size: 18px; }
-.amber-client :is(.amber-wake, .amber-send):hover { box-shadow: 0 8px 26px -4px #495ed6a3; }
+.amber-client .amber-send:disabled { opacity: .55; box-shadow: none; cursor: not-allowed; }
+.amber-client :is(.amber-wake, .amber-send):enabled:hover { box-shadow: 0 8px 26px -4px #495ed6a3; }
 
 /* 待机声纹 */
 .amber-orb {
@@ -366,6 +309,19 @@
 }
 .amber-system-note, .amber-dialogue .amber-prompt { text-align: center; font-size: 13px; color: var(--muted); }
 .amber-dialogue .amber-prompt { margin: 10px 0; }
+.amber-answer-tools, .amber-suggestions { display: flex; gap: 6px; margin-top: 6px; }
+.amber-answer-tools { align-items: center; font-size: 13px; color: var(--muted); }
+.amber-answer-tools > span { margin-right: auto; white-space: nowrap; }
+.amber-client .amber-answer-tools button { height: 32px; width: 32px; font-size: 16px; }
+.amber-client .amber-answer-tools button:disabled { opacity: .45; cursor: not-allowed; }
+.amber-suggestions { align-items: flex-start; flex-direction: column; }
+.amber-client .amber-suggestions button {
+  padding: 8px 12px;
+  border: 1px solid #d5e0ff;
+  color: #344ea9;
+  font-size: 14px;
+}
+.amber-client :is(.amber-suggestions, .amber-answer-tools) button:enabled:hover { background: #eaf0ff; color: var(--blue); }
 .amber-matches { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); color: #405895; font-size: 13px; }
 .amber-matches > div:first-child { margin-bottom: 8px; }
 .amber-matches .ant-space-item { min-width: 0; }
@@ -408,7 +364,6 @@
   .amber-client { --dock: 395px; }
   .amber-topbar nav button > span:last-child, .amber-forecast > span:last-child { display: none; }
   .amber-client .amber-topbar nav button { width: 42px; padding: 0; }
-  .amber-persona { top: var(--gutter); bottom: auto; max-width: 85%; }
   .amber-tabs { gap: 4px; }
   .amber-client .amber-tabs .ant-segmented-item-label { font-size: 14px; }
 }
@@ -437,18 +392,6 @@
   .amber-forecast { margin-left: auto; }
   .amber-forecast > span:last-child { display: inline; }
   .amber-forecast .anticon { font-size: 16px; }
-  .amber-persona {
-    top: 12px;
-    bottom: auto;
-    flex-direction: column;
-    align-items: flex-start;
-    max-width: 37%;
-    padding: 6px 10px;
-    gap: 0;
-    border-radius: 12px;
-  }
-  .amber-persona strong, .amber-persona > span { max-width: 100%; font-size: 12px; padding: 0; border: 0; }
-  .amber-subtitle { padding: 10px 15px; max-width: 93%; }
   .amber-dock { margin: 0; border-radius: 20px 20px 0 0; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
   .amber-feed { gap: 10px; }
   .amber-dialogue .amber-prompt { margin-block: 5px; }
@@ -485,4 +428,10 @@
   .amber-orb { width: 54px; }
   .amber-welcome h2 { font-size: 17px; margin: 8px 0 2px; }
   .amber-client .amber-welcome .amber-wake { margin-top: 8px; }
+}
+
+@media (max-height: 490px) {
+  .amber-client[data-collapsed="true"] { min-height: 0; --gutter: 10px; }
+  .amber-client[data-collapsed="true"] .amber-weather { display: none; }
+  .amber-client[data-collapsed="true"] .amber-topbar { min-height: 48px; padding-block: 4px; }
 }

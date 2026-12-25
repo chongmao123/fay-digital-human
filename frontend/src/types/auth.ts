@@ -55,4 +55,6 @@ export interface AuthSession {
   user: UserAccount;
   expiresAt: number;
   remember30Days: boolean;
+  /** 本地记住登录入口，服务端无须返回。 */
+  terminal?: LoginPayload['terminal'];
 }

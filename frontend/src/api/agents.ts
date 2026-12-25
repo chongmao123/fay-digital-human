@@ -1,11 +1,11 @@
 import { http, USE_MOCK } from './http';
+import { visibleItems } from '@/utils/ownership';
 import { mockAgents, mockClientVersions } from './mockData';
 import type { AgentItem, ClientVersionItem, EnableStatus } from '@/types/digitalHuman';
 
 export const agentsApi = {
   async list(): Promise<AgentItem[]> {
-    if (USE_MOCK) return [...mockAgents];
-    return http.get('/agents');
+    return visibleItems(USE_MOCK ? mockAgents : await http.get<unknown, AgentItem[]>('/agents'));
   },
 
   async create(payload: Omit<AgentItem, 'id' | 'createdAt' | 'status' | 'trainingFilesCount'>): Promise<AgentItem> {

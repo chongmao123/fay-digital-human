@@ -12,6 +12,7 @@ import { Button, Card, Empty, Modal, Segmented, Space, Typography } from 'antd';
 import { ResourceCover } from './ClientMedia';
 import { getResourceSource } from './resourceSource';
 import type { ResourceItem, ResourceType } from '@/types/digitalHuman';
+import type { SpeechCue } from '@/types/client';
 import { DigitalHumanStage3D } from '@/components/DigitalHumanStage3D';
 
 interface ResourceShowcasePanelProps {
@@ -21,6 +22,7 @@ interface ResourceShowcasePanelProps {
   onSelectResource: (item: ResourceItem | null) => void;
   onSpeakExplanation: (text: string) => void;
   onStopExplanation: () => void;
+  speechCue: SpeechCue | null;
 }
 
 /**
@@ -36,8 +38,9 @@ export const ResourceShowcasePanel: React.FC<ResourceShowcasePanelProps> = ({
   onSelectResource,
   onSpeakExplanation,
   onStopExplanation,
+  speechCue,
 }) => {
-  const [category, setCategory] = useState<ResourceType>('video');
+  const [category, setCategory] = useState<ResourceType>(activeResource?.resourceType ?? 'video');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [videoDisplayMode, setVideoDisplayMode] = useState<'modal' | 'background'>('modal');
   const source = activeResource && getResourceSource(activeResource.fileUrl);
@@ -51,10 +54,9 @@ export const ResourceShowcasePanel: React.FC<ResourceShowcasePanelProps> = ({
       });
   }, [resources, category, sortOrder]);
 
-  const handleOpen = (item: ResourceItem) => {
-    onSelectResource(item);
-    if (item.digitalHumanExplain && item.explainContent) {
-      onSpeakExplanation(item.explainContent);
+  const handlePlay = () => {
+    if (activeResource?.digitalHumanExplain && activeResource.explainContent) {
+      onSpeakExplanation(activeResource.explainContent);
     }
   };
 
@@ -106,7 +108,7 @@ export const ResourceShowcasePanel: React.FC<ResourceShowcasePanelProps> = ({
           filtered.map((item) => (
             <button
               type="button" key={item.id} aria-current={activeResource?.id === item.id}
-              onClick={() => handleOpen(item)} aria-label={`打开${item.name}`}
+              onClick={() => onSelectResource(item)} aria-label={`打开${item.name}`}
             >
               <ResourceCover item={item} />
               <span>
@@ -144,6 +146,8 @@ export const ResourceShowcasePanel: React.FC<ResourceShowcasePanelProps> = ({
             autoPlay
             loop
             style={{ width: '100%', maxHeight: 160, borderRadius: 8 }}
+            onPause={onStopExplanation}
+            onPlay={handlePlay}
             ref={(el) => {
               if (el) el.volume = mediaVolume / 100;
             }}
@@ -181,11 +185,7 @@ export const ResourceShowcasePanel: React.FC<ResourceShowcasePanelProps> = ({
                 if (el) el.volume = mediaVolume / 100;
               }}
               onPause={onStopExplanation}
-              onPlay={() => {
-                if (activeResource.digitalHumanExplain && activeResource.explainContent) {
-                  onSpeakExplanation(activeResource.explainContent);
-                }
-              }}
+              onPlay={handlePlay}
             />
             {activeResource.digitalHumanExplain &&
               activeResource.driveMode === 'text' &&
@@ -222,8 +222,9 @@ export const ResourceShowcasePanel: React.FC<ResourceShowcasePanelProps> = ({
           <div>
             <div style={{ height: 360, borderRadius: 8, overflow: 'hidden' }}>
               <DigitalHumanStage3D
-                animationState={activeResource.digitalHumanExplain ? 'explaining' : 'idle'}
-                isSpeaking={activeResource.digitalHumanExplain}
+                animationState={speechCue ? 'explaining' : 'idle'}
+                isSpeaking={!!speechCue}
+                speechCue={speechCue}
                 avatarRole="教育讲师"
                 sceneName="展厅"
                 interactiveOrbit

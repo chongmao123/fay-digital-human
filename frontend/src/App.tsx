@@ -13,13 +13,13 @@ export const App: React.FC = () => {
       locale={zhCN}
       theme={{
         token: {
-          colorPrimary: '#2246D8',
-          colorText: '#0A0C10',
-          colorTextSecondary: '#0A0C10',
-          colorBgLayout: '#EDF0F4',
+          colorPrimary: '#405ae0',
+          colorText: '#18294d',
+          colorTextSecondary: '#576b90',
+          colorBgLayout: '#f3f6fc',
           colorBgContainer: '#FFFFFF',
-          colorBorder: '#E2E7EE',
-          colorBorderSecondary: '#E2E7EE',
+          colorBorder: '#d7e1f2',
+          colorBorderSecondary: '#e6ecf6',
           borderRadius: 12,
           borderRadiusLG: 16,
           borderRadiusSM: 8,

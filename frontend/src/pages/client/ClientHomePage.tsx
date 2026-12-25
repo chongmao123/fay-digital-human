@@ -1,20 +1,19 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   AppstoreOutlined,
-  EnvironmentOutlined,
   MenuFoldOutlined,
-  MenuUnfoldOutlined,
   MessageOutlined,
   QuestionCircleOutlined,
   RobotOutlined,
   SettingOutlined,
   SlidersOutlined,
 } from '@ant-design/icons';
-import { message, Segmented, Spin } from 'antd';
+import { Button, message, Result, Segmented, Spin } from 'antd';
 import amberMark from '@/assets/amber-mark.svg';
 import '@/styles/client-home.css';
+import '@/styles/dialogue.css';
 import { digitalHumanApi } from '@/api/digitalHuman';
 import { assetsApi } from '@/api/assets';
 import { resourcesApi } from '@/api/resources';
@@ -22,14 +21,15 @@ import { agentsApi } from '@/api/agents';
 import { useAuth } from '@/contexts/AuthContext';
 import type { ClientModule, ClientSettings } from '@/types/client';
 import type { ResourceItem } from '@/types/digitalHuman';
-import { clearClientCredential, loadClientSettings, saveClientSettings } from '@/utils/storage';
-import { DigitalHumanStage3D } from '@/components/DigitalHumanStage3D';
+import { loadClientSettings, saveClientSettings } from '@/utils/storage';
+import { ClientStage } from '@/components/client/ClientStage';
 import { DateWeatherWidget } from '@/components/client/DateWeatherWidget';
 import { ClientSettingsModal } from '@/components/client/ClientSettingsModal';
 import { DialoguePanel } from '@/components/client/DialoguePanel';
 import { ResourceShowcasePanel } from '@/components/client/ResourceShowcasePanel';
 import { AgentShowcasePanel } from '@/components/client/AgentShowcasePanel';
-import { useDigitalHumanDialogue } from '@/hooks/useDigitalHumanDialogue';
+import { useVoiceInput } from '@/hooks/useVoiceInput';
+import { useDigitalHumanDialogue, type DialogueSnapshot } from '@/hooks/useDigitalHumanDialogue';
 import type { ParsedVoiceCommand } from '@/utils/voiceCommands';
 import { DEFAULT_TTS_VOICE } from '@/utils/voiceOptions';
 
@@ -49,27 +49,31 @@ const DEFAULT_SETTINGS: ClientSettings = {
  * - 中部 3D 数字人舞台 + 菜单栏（数字人对话 / 资源展示 / 智能体）
  * - 点击收起按钮后全屏居中数字人并显示字幕
  */
-export const ClientHomePage: React.FC = () => {
+export const ClientHomePage: React.FC<{ memory: React.RefObject<DialogueSnapshot | null> }> = ({ memory }) => {
   const navigate = useNavigate();
   const { logout } = useAuth();
   const [msgApi, contextHolder] = message.useMessage();
 
   const [activeModule, setActiveModule] = useState<ClientModule>('dialogue');
   const [menuCollapsed, setMenuCollapsed] = useState(false);
+  const [presenting, setPresenting] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [activeResource, setActiveResource] = useState<ResourceItem | null>(null);
   const [settings, setSettings] = useState<ClientSettings>(() => loadClientSettings() ?? DEFAULT_SETTINGS);
 
-  const { data: digitalHumans = [], isLoading } = useQuery({
+  const humans = useQuery({
     queryKey: ['digitalHumans'],
     queryFn: digitalHumanApi.list,
+    retry: false,
   });
+  const { data: digitalHumans = [] } = humans;
   const { data: backgrounds = [] } = useQuery({
     queryKey: ['backgrounds'],
     queryFn: assetsApi.listBackgrounds,
   });
-  const { data: resources = [] } = useQuery({ queryKey: ['resources'], queryFn: () => resourcesApi.list() });
-  const { data: agents = [] } = useQuery({ queryKey: ['agents'], queryFn: agentsApi.list });
+  const resourceQuery = useQuery({ queryKey: ['resources'], queryFn: () => resourcesApi.list() });
+  const agentQuery = useQuery({ queryKey: ['agents'], queryFn: agentsApi.list });
+  const moduleQuery = activeModule === 'resources' ? resourceQuery : activeModule === 'agents' ? agentQuery : null;
 
   const currentDigitalHuman = useMemo(() => {
     const enabled = digitalHumans
@@ -85,6 +89,9 @@ export const ClientHomePage: React.FC = () => {
   );
 
   const handleOpenResource = useCallback((item: ResourceItem) => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    setPresenting(false);
+    setMenuCollapsed(false);
     setActiveResource(item);
     setActiveModule('resources');
   }, []);
@@ -92,6 +99,8 @@ export const ClientHomePage: React.FC = () => {
   const handleVoiceCommand = useCallback(
     (cmd: ParsedVoiceCommand, recentResources: ResourceItem[]) => {
       if (cmd.type === 'open_module') {
+        if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+        setPresenting(false);
         setActiveModule(cmd.module);
         setMenuCollapsed(false);
         return;
@@ -120,20 +129,23 @@ export const ClientHomePage: React.FC = () => {
       if (cmd.type === 'open_resource_name') {
         const matched =
           recentResources.find((r) => r.name.includes(cmd.name)) ??
-          resources.find((r) => r.status === 'enabled' && r.name.includes(cmd.name));
+          resourceQuery.data?.find((r) => r.status === 'enabled' && r.name.includes(cmd.name));
         if (matched) handleOpenResource(matched);
       }
     },
-    [handleOpenResource, msgApi, resources],
+    [handleOpenResource, msgApi, resourceQuery.data],
   );
 
   const dialogue = useDigitalHumanDialogue({
+    memory,
     digitalHuman: currentDigitalHuman,
     volume: settings.digitalHumanVolume,
     ttsVoice: settings.ttsVoice || DEFAULT_TTS_VOICE,
-    disabled: activeModule === 'resources',
+    disabled: activeModule !== 'dialogue',
     onVoiceCommand: handleVoiceCommand,
   });
+
+  const voice = useVoiceInput(dialogue.handleUserInput);
 
   const handleChangeSettings = (patch: Partial<ClientSettings>, reloadRequired?: boolean) => {
     const next = { ...settings, ...patch };
@@ -147,21 +159,20 @@ export const ClientHomePage: React.FC = () => {
   };
 
   const handleExitClient = async () => {
-    clearClientCredential();
     await logout();
     navigate('/login', { replace: true });
   };
 
-  const speakExplanation = (text: string) => {
-    // 资源讲解与智能体台词同样使用当前选中的 Edge 语音包。
-    void dialogue.speakText(text);
-  };
+  const { speakText, stopSpeech } = dialogue;
+  // 从问答关联资源和资源列表打开时都讲解一次。视频由播放、暂停事件驱动。
+  useEffect(() => {
+    if (activeModule !== 'resources' || !activeResource || activeResource.resourceType === 'video') return;
+    if (!activeResource.digitalHumanExplain || !activeResource.explainContent) return;
+    void speakText(activeResource.explainContent);
+    return stopSpeech;
+  }, [activeModule, activeResource, speakText, stopSpeech]);
 
-  const stopExplanation = () => {
-    dialogue.stopSpeech();
-  };
-
-  if (isLoading || !currentDigitalHuman) {
+  if (humans.isLoading) {
     return (
       <div className="amber-wait" role="status">
         <Spin size="large" />
@@ -170,8 +181,27 @@ export const ClientHomePage: React.FC = () => {
     );
   }
 
+  if (!currentDigitalHuman) {
+    const offline = humans.fetchStatus === 'paused';
+    const error = offline || humans.isError;
+    return (
+      <main className="amber-wait">
+        <Result status={error ? 'warning' : 'info'}
+          title={error ? '无法加载数字人' : '暂无已启用的数字人'}
+          subTitle={offline ? '网络已断开，恢复连接后会自动重试。' : error
+            ? '请检查网络或后台服务，恢复后再试。' : '请在管理端启用数字人，或联系管理员。'}
+          extra={[
+            <Button key="retry" type="primary" onClick={() => humans.refetch()} loading={humans.isFetching}>重新加载</Button>,
+            <Button key="admin" onClick={() => navigate('/admin')}>管理端</Button>,
+            <Button key="logout" onClick={handleExitClient}>退出登录</Button>,
+          ]}
+        />
+      </main>
+    );
+  }
+
   return (
-    <main className="amber-client" data-collapsed={menuCollapsed} data-scene={currentBackground?.name}>
+    <main className="amber-client" data-collapsed={menuCollapsed || presenting} data-presenting={presenting} data-scene={currentBackground?.name}>
       {contextHolder}
 
       <header className="amber-topbar">
@@ -185,50 +215,29 @@ export const ClientHomePage: React.FC = () => {
           <Link to="/client/agents" aria-label="智能体" title="智能体"><RobotOutlined /><span>智能体</span></Link>
           <Link to="/client/rules" aria-label="使用说明" title="使用说明"><QuestionCircleOutlined /><span>使用说明</span></Link>
           <Link to="/client/settings" aria-label="设置" title="设置"><SettingOutlined /><span>设置</span></Link>
-          <button type="button" onClick={() => setSettingsOpen(true)} aria-label="快速设置" title="快速设置">
+          <button type="button" onClick={() => { voice.cancel(); setSettingsOpen(true); }} aria-label="快速设置" title="快速设置">
             <SlidersOutlined /><span>快速设置</span>
           </button>
         </nav>
       </header>
 
-      <div className="amber-scene">
-        <div className="amber-stage" aria-label="数字人舞台">
-          <DigitalHumanStage3D
-            animationState={dialogue.mode === 'lecture' ? 'explaining' : dialogue.state}
-            isSpeaking={dialogue.isSpeaking}
-            speechCue={dialogue.speechCue}
-            avatarRole={currentDigitalHuman.name}
-            sceneName={currentBackground?.name}
-          />
-        </div>
+      <ClientStage human={currentDigitalHuman} scene={currentBackground?.name} dialogue={dialogue}
+        collapsed={menuCollapsed} presenting={presenting} onPresent={setPresenting}
+        onExpand={() => setMenuCollapsed(false)} showSubtitles={settings.showSubtitles}
+        voice={voice} onSubtitles={(showSubtitles) => handleChangeSettings({ showSubtitles })}
+        inDialogue={activeModule === 'dialogue'} />
 
-        <div className="amber-persona">
-          <strong>{currentDigitalHuman.name}</strong>
-          <span><EnvironmentOutlined />{currentBackground?.name || '默认展厅'}</span>
-        </div>
-
-        {menuCollapsed && (
-          <button type="button" className="amber-expand" onClick={() => setMenuCollapsed(false)}>
-            <MenuUnfoldOutlined aria-hidden="true" />展开菜单
-          </button>
-        )}
-
-        {menuCollapsed && settings.showSubtitles && dialogue.subtitleText && (
-          <div className="amber-subtitle" role="status">{dialogue.subtitleText}</div>
-        )}
-      </div>
-
-      {!menuCollapsed && (
+      {!menuCollapsed && !presenting && (
         <aside className="amber-dock" aria-label="智能交互工作台">
           <div className="amber-tabs">
             <Segmented<ClientModule>
               block
               value={activeModule}
               onChange={(val) => {
+                voice.cancel();
+                dialogue.stopSpeech();
+                setActiveResource(null);
                 setActiveModule(val);
-                if (val === 'dialogue') {
-                  dialogue.wakeUp();
-                }
               }}
               options={[
                 { label: '数字人对话', value: 'dialogue', icon: <MessageOutlined aria-hidden="true" /> },
@@ -245,29 +254,29 @@ export const ClientHomePage: React.FC = () => {
             {activeModule === 'dialogue' && (
               <DialoguePanel
                 digitalHuman={currentDigitalHuman}
-                mode={dialogue.mode}
-                state={dialogue.state}
-                messages={dialogue.messages}
-                listeningLeftSec={dialogue.listeningLeftSec}
-                onSend={dialogue.handleUserInput}
-                onWake={dialogue.wakeUp}
-                onInterrupt={dialogue.interrupt}
-                onStartLecture={dialogue.startLectureMode}
+                dialogue={dialogue}
+                voice={voice}
                 onOpenResource={handleOpenResource}
               />
             )}
-            {activeModule === 'resources' && (
+            {moduleQuery && !moduleQuery.data && (
+              moduleQuery.isLoading ? <Spin /> :
+                <Result status="warning" title={activeModule === 'resources' ? '资源加载失败' : '智能体加载失败'}
+                  extra={<Button onClick={() => moduleQuery.refetch()}>重新加载</Button>} />
+            )}
+            {activeModule === 'resources' && resourceQuery.data && (
               <ResourceShowcasePanel
-                resources={resources}
+                resources={resourceQuery.data}
                 activeResource={activeResource}
                 mediaVolume={settings.mediaVolume}
                 onSelectResource={setActiveResource}
-                onSpeakExplanation={speakExplanation}
-                onStopExplanation={stopExplanation}
+                onSpeakExplanation={speakText}
+                onStopExplanation={stopSpeech}
+                speechCue={dialogue.speechCue}
               />
             )}
-            {activeModule === 'agents' && (
-              <AgentShowcasePanel agents={agents} onSpeakText={speakExplanation} />
+            {activeModule === 'agents' && agentQuery.data && (
+              <AgentShowcasePanel agents={agentQuery.data} onSpeakText={speakText} onStop={stopSpeech} />
             )}
           </div>
         </aside>
@@ -279,6 +288,10 @@ export const ClientHomePage: React.FC = () => {
         settings={settings}
         digitalHumans={digitalHumans}
         onChangeSettings={handleChangeSettings}
+        onPreview={() => {
+          if (dialogue.state === 'thinking' || dialogue.state === 'replying') dialogue.interrupt();
+          else dialogue.stopSpeech();
+        }}
         onGoManagement={() => navigate('/admin')}
         onExitClient={handleExitClient}
       />

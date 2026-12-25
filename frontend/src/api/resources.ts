@@ -1,15 +1,14 @@
 import { http, USE_MOCK } from './http';
+import { visibleItems } from '@/utils/ownership';
 import { mockResources } from './mockData';
 import type { EnableStatus, ResourceItem, ResourceType } from '@/types/digitalHuman';
 
 export const resourcesApi = {
   async list(resourceType?: ResourceType): Promise<ResourceItem[]> {
-    if (USE_MOCK) {
-      return resourceType
-        ? mockResources.filter((r) => r.resourceType === resourceType)
-        : [...mockResources];
-    }
-    return http.get('/resources', { params: { resourceType } });
+    const items = USE_MOCK
+      ? mockResources.filter((r) => !resourceType || r.resourceType === resourceType)
+      : await http.get<unknown, ResourceItem[]>('/resources', { params: { resourceType } });
+    return visibleItems(items);
   },
 
   async create(payload: Omit<ResourceItem, 'id' | 'createdAt' | 'status'>): Promise<ResourceItem> {

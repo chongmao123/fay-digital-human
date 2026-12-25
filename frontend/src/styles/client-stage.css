@@ -1,0 +1,217 @@
+/* UI 在画布之外，切景别、切换字幕均不改变 Three.js 容器尺寸。 */
+.amber-scene { position: relative; min-width: 0; min-height: 0; }
+.amber-stage { position: absolute; inset: 0; overflow: hidden; --stage-backdrop: transparent; }
+.amber-stage > div { min-height: 0 !important; }
+.amber-stage canvas { display: block; pointer-events: none; transition: opacity .42s; }
+.amber-stage [data-model-status="loading"] canvas,
+.amber-stage [data-model-status="unavailable"] canvas { opacity: 0; }
+.amber-scene[data-status="unavailable"] .amber-stage {
+  background: url('../assets/amber-guide.webp') center 20% / cover no-repeat;
+  mask-image: linear-gradient(to right, transparent, black 16%, black 84%, transparent);
+}
+
+.amber-client[data-presenting="true"] {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+}
+.amber-client[data-presenting="true"] .amber-topbar { display: none; }
+.amber-scene[data-presenting="true"] {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: inherit;
+  background-size: cover;
+}
+
+.amber-client .amber-scene :is(.amber-persona,.amber-expand,.amber-lenses,.amber-present,
+  .amber-model-warning,.amber-model-load,.amber-stage-play:not(:empty)) {
+  display: flex;
+  align-items: center;
+  background: rgba(255,255,255,.89);
+  border: 1px solid rgba(255,255,255,.93);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px #29468420;
+  backdrop-filter: blur(16px);
+}
+.amber-persona {
+  position: absolute;
+  left: var(--gutter);
+  top: var(--gutter);
+  gap: 12px;
+  max-width: 44%;
+  padding: 10px 16px;
+  pointer-events: none;
+}
+.amber-persona > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amber-persona strong { font-size: 16px; }
+.amber-persona > span { color: #495f86; font-size: 14px; border-left: 1px solid var(--border); padding-left: 12px; }
+.amber-persona .anticon { color: var(--blue); margin-right: 5px; }
+.amber-persona small { font-size: 13px; color: #354cb5; }
+.amber-client .amber-scene .amber-expand {
+  position: absolute;
+  top: var(--gutter);
+  right: var(--gutter);
+  color: var(--blue);
+  padding: 11px 16px;
+}
+
+.amber-stage-tools {
+  position: absolute;
+  inset: auto var(--gutter) max(var(--gutter), env(safe-area-inset-bottom));
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.amber-lenses, .amber-stage-play:not(:empty) { padding: 4px; gap: 2px; }
+.amber-lenses > .anticon { margin: 0 8px; color: #526699; font-size: 18px; }
+.amber-client .amber-stage-tools button {
+  height: 36px;
+  padding: 0 15px;
+  color: #334a73;
+  font-size: 14px;
+  border-radius: 12px;
+}
+.amber-client .amber-stage-tools button:hover, .amber-client .amber-scene .amber-expand:hover { color: var(--blue); background: #eef3ff; }
+.amber-client .amber-lenses button[aria-pressed="true"] {
+  background: var(--blue);
+  color: #fff;
+  box-shadow: 0 3px 9px #4561dc45;
+}
+.amber-client .amber-scene .amber-present { height: 46px; width: 46px; padding: 0; font-size: 18px; }
+
+
+.amber-scene .amber-subtitle, .amber-model-warning, .amber-model-load {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--gutter));
+  text-align: center;
+}
+.amber-scene .amber-subtitle {
+  bottom: calc(var(--gutter) + 66px);
+  max-width: min(88%, 920px);
+  max-height: 28dvh;
+  overflow: auto;
+  padding: 11px 24px;
+  font-size: clamp(19px, 1.6vw, 32px);
+  color: white;
+  background: #122041cf;
+  backdrop-filter: blur(16px);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.amber-model-load { top: 48%; padding: 12px 18px; gap: 12px; color: #415787; }
+.amber-model-warning { bottom: calc(var(--gutter) + 64px); padding: 6px 12px; gap: 8px; color: #4c608c; font-size: 14px; }
+.amber-client .amber-model-warning button { flex: none; padding: 6px; color: var(--blue); }
+
+@media (max-width: 1120px) {
+  .amber-client .amber-persona { flex-direction: column; align-items: flex-start; gap: 0; max-width: 32%; padding: 8px 12px; }
+  .amber-persona > * { max-width: 100%; }
+  .amber-persona strong { font-size: 14px; }
+  .amber-persona > span, .amber-persona small { border: 0; padding: 0; font-size: 12px; }
+}
+@media (max-width: 820px) {
+  .amber-client .amber-scene .amber-persona { max-width: 30%; padding: 6px 9px; border-radius: 12px; }
+  .amber-persona strong { font-size: 12px; }
+  .amber-client .amber-stage-tools button { padding: 0 11px; height: 34px; font-size: 13px; }
+  .amber-client .amber-scene .amber-present { width: 44px; height: 44px; font-size: 17px; }
+  .amber-client .amber-scene .amber-expand { padding: 9px 12px; font-size: 13px; }
+  .amber-subtitle { font-size: 17px; }
+  .amber-model-warning { font-size: 12px; }
+}
+@media (max-width: 580px) {
+  .amber-stage-tools { gap: 6px; }
+  .amber-scene .amber-subtitle { font-size: 17px; padding: 9px 14px; }
+  .amber-client .amber-scene .amber-persona { max-width: 27%; }
+  .amber-client .amber-scene[data-framing="close"] .amber-persona:not(:has(small)) { display: none; }
+  .amber-client .amber-scene[data-framing="close"] .amber-persona:has(small) > :not(small) { display: none; }
+}
+
+/* 聚焦模式下，输入框与语音控制留在全屏元素内。 */
+.amber-scene[data-interactive="true"] {
+  --controls-height: 66px;
+  --feedback-height: 0px;
+}
+.amber-scene[data-interactive="true"] .amber-stage-tools {
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.amber-scene[data-interactive="true"] .amber-compose-wrap {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  width: min(540px, calc(100% - 600px));
+}
+.amber-scene .amber-composer {
+  box-shadow: 0 8px 34px #152c7230;
+  background: #fffffff5;
+  backdrop-filter: blur(20px);
+}
+.amber-scene .amber-stage-tools .amber-composer button { padding: 0; width: 42px; height: 42px; font-size: 19px; }
+.amber-client .amber-stage-tools .amber-send { color: white; }
+.amber-client .amber-stage-tools .amber-mic { color: var(--blue); }
+.amber-client .amber-stage-tools .amber-mic[aria-pressed="true"] { color: #ba2a47; }
+.amber-stage-tools .amber-stage-play { margin-left: auto; }
+.amber-client .amber-stage-play button[aria-pressed="true"] { background: #edf1ff; color: #3650d5; }
+.amber-client .amber-stage-play button { white-space: nowrap; padding-inline: 11px; }
+.amber-scene .amber-stage-note:not(:empty), .amber-scene .amber-recognition {
+  background: #fffffff5;
+  color: #324b83;
+  box-shadow: 0 8px 32px #29468422;
+  border-radius: 16px;
+  padding: 10px 16px;
+  margin: 0;
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 95%;
+  font-size: 14px;
+  text-align: center;
+}
+.amber-scene .amber-recognition { bottom: calc(100% + 8px); }
+.amber-scene .amber-stage-note button { color: var(--blue); padding-inline: 10px; }
+.amber-scene .amber-stage-note:not(:empty) { max-height: 22dvh; overflow: auto; overflow-wrap: anywhere; }
+.amber-stage-play button:disabled { cursor: help; opacity: .7; }
+.amber-scene[data-interactive="true"]:has(.amber-recognition) { --feedback-height: 78px; }
+.amber-scene[data-interactive="true"] :is(.amber-subtitle,.amber-model-warning,.amber-stage-note:not(:empty)) {
+  bottom: calc(max(var(--gutter), env(safe-area-inset-bottom)) + var(--controls-height) + var(--feedback-height) + 12px);
+}
+.amber-scene .amber-subtitle { text-wrap: balance; line-height: 1.6; letter-spacing: .015em; }
+@media (max-width: 1060px) {
+  .amber-scene[data-interactive="true"] { --controls-height: 116px; }
+  .amber-scene[data-interactive="true"] .amber-stage-tools { padding-bottom: 68px; }
+  .amber-scene[data-interactive="true"] .amber-compose-wrap { bottom: 0; width: min(560px, 100%); }
+  .amber-scene[data-interactive="true"]:has(.amber-recognition) .amber-stage-tools { padding-bottom: 148px; }
+}
+@media (max-width: 580px) {
+  .amber-client .amber-scene[data-interactive="true"] .amber-lenses > .anticon { display: none; }
+  .amber-client .amber-scene[data-interactive="true"] .amber-stage-tools :is(.amber-lenses,.amber-stage-play) button {
+    font-size: 13px;
+    padding-inline: 7px;
+    gap: 3px;
+  }
+  .amber-client .amber-scene[data-interactive="true"] .amber-stage-play .anticon { display: none; }
+  .amber-client .amber-scene[data-interactive="true"] .amber-present { flex: none; width: 36px; }
+  .amber-client .amber-scene[data-interactive="true"] .amber-lenses { flex: none; }
+}
+@media (max-width: 400px) {
+  .amber-client .amber-scene[data-interactive="true"] .amber-stage-tools :is(.amber-lenses,.amber-stage-play) button { padding-inline: 5px; font-size: 12px; }
+  .amber-scene[data-interactive="true"] .amber-stage-tools { gap: 3px; }
+}
+@media (max-width: 340px) {
+  .amber-client .amber-scene[data-interactive="true"] .amber-stage-tools :is(.amber-lenses,.amber-stage-play) button { padding-inline: 3px; }
+}
+@media (max-height: 490px) and (min-width: 540px) {
+  .amber-scene[data-interactive="true"] { --controls-height: 58px; }
+  .amber-scene[data-interactive="true"] .amber-stage-tools { padding-bottom: 0; }
+  .amber-scene[data-interactive="true"] .amber-compose-wrap { position: relative; left: auto; translate: none; flex: 1; }
+  .amber-client .amber-stage-tools .amber-lenses > .anticon,
+  .amber-client .amber-stage-tools .amber-stage-play .anticon { display: none; }
+  .amber-client .amber-stage-tools :is(.amber-lenses,.amber-stage-play) button { padding-inline: 6px; }
+  .amber-scene[data-interactive="true"]:has(.amber-recognition) .amber-stage-tools { padding-bottom: 0; }
+  .amber-scene[data-interactive="true"] .amber-subtitle { font-size: 16px; padding: 6px 12px; }
+  .amber-client .amber-scene[data-interactive="true"] .amber-stage-tools { gap: 5px; }
+  .amber-client .amber-scene[data-interactive="true"] .amber-stage-tools :is(.amber-lenses,.amber-stage-play) button { padding-inline: 4px; }
+}

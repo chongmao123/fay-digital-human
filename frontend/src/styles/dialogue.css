@@ -1,0 +1,99 @@
+.amber-compose-wrap { min-width: 0; flex-shrink: 0; }
+.amber-recognition {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-height: 76px;
+  overflow-y: auto;
+  margin: 6px auto 10px;
+  color: #354b80;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.amber-recognition canvas { width: 80px; height: 20px; flex: none; }
+.amber-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  animation: amber-arrive .2s ease-out;
+}
+.amber-entry[data-role="user"] { align-items: flex-end; }
+.amber-byline { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
+.amber-byline b { font-weight: 600; color: #435678; }
+.amber-byline img, .amber-byline .anticon {
+  box-sizing: content-box;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  padding: 5px;
+  background: white;
+  box-shadow: 0 2px 6px #24398512;
+}
+.amber-byline .anticon { font-size: 16px; color: var(--blue); background: #e3eaff; }
+.amber-byline time { color: #637495; font-size: 12px; font-variant-numeric: tabular-nums; }
+.amber-entry[data-role="user"] .amber-byline { flex-direction: row-reverse; }
+.amber-entry .amber-bubble {
+  max-width: 96%;
+  line-height: 1.7;
+  padding: 11px 15px;
+  box-shadow: 0 3px 12px #25418b09;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.amber-entry .amber-bubble.amber-user { max-width: 88%; background: var(--amber-action); }
+.amber-prose { white-space: normal; }
+.amber-prose :is(p,ul,ol,blockquote,pre,h1,h2,h3,h4,h5,h6) { margin: .5em 0; }
+.amber-prose :is(h1,h2,h3,h4,h5,h6) { font-size: 1.08em; }
+.amber-prose p { white-space: pre-line; }
+.amber-prose > :first-child { margin-top: 0; }
+.amber-prose > :last-child { margin-bottom: 0; }
+.amber-prose :is(ul,ol) { padding-inline-start: 1.45em; }
+.amber-prose li::marker { color: var(--blue); font-weight: 600; }
+.amber-prose li + li { margin-top: .35em; }
+.amber-prose blockquote { border-inline-start: 3px solid #b2c5ff; padding-inline-start: .75em; color: var(--muted); }
+.amber-prose pre { max-width: 100%; overflow-x: auto; background: #f3f6ff; padding: 10px; border-radius: 10px; }
+.amber-prose code { font: .93em var(--hp-mono); background: #f3f6ff; border-radius: 5px; }
+.hupo-ui .amber-prose a { color: #3750bb; text-decoration: underline; }
+.amber-entry .amber-answer-tools { margin-bottom: -6px; border-top: 1px solid #edf1fb; padding-top: 5px; }
+.amber-thinking { font-size: 14px; color: #496196; display: flex; gap: 10px; align-items: center; }
+.amber-thinking span { display: inline-flex; gap: 4px; padding-inline: 6px; }
+.amber-thinking i { width: 6px; height: 6px; border-radius: 50%; background: #526ae6; animation: amber-dot .64s infinite alternate; }
+.amber-thinking i:nth-child(2) { animation-delay: -.42s; }
+.amber-thinking i:last-child { animation-delay: -.21s; }
+@keyframes amber-dot { from { opacity: .35; } to { translate: 0 -4px; } }
+.amber-client .amber-suggestions { margin-top: 0; }
+.amber-client .amber-suggestions button { background: #ffffffbf; text-align: left; }
+.amber-dialogue .amber-feed { padding: 4px 6px; }
+.amber-dialogue .amber-composer { box-shadow: 0 4px 16px #374b8709; }
+.amber-client .amber-controls button[aria-label="清空对话"] { padding-inline: 7px; border-color: transparent; background: transparent; color: var(--muted); }
+.amber-controls > div { margin-left: auto; }
+.amber-teacher {
+  background: linear-gradient(115deg, #eff5ff, #f7f5ff);
+  padding: 12px;
+  border-radius: 14px;
+  margin-block: 10px;
+  white-space: normal;
+  font-size: 14px;
+  color: #475d81;
+}
+.amber-teacher header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.amber-teacher strong { color: var(--hp-ink); font-size: 16px; }
+.amber-teacher header small { margin-left: auto; color: #516392; }
+.amber-portrait-icon { position: relative; display: grid; place-items: center; background: #fff; color: var(--blue); font-size: 20px; border-radius: 12px; width: 42px; height: 42px; overflow: hidden; }
+.amber-portrait-icon img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.amber-teacher details p { margin: 6px 0; }
+.amber-teacher summary, .amber-client .amber-teacher button { color: #384fc3; cursor: pointer; margin-top: 7px; }
+.amber-dialogue .amber-feed > * { flex: none; }
+@media (max-width: 820px) {
+  .amber-entry .amber-bubble { font-size: 14px; padding: 9px 13px; }
+  .amber-dialogue .amber-controls > div { gap: 3px; }
+  .amber-client .amber-dialogue .amber-controls button { padding-inline: 7px; }
+  .amber-dialogue .amber-byline { font-size: 12px; }
+  .amber-dialogue .amber-byline img, .amber-dialogue .amber-byline .anticon { padding: 3px; }
+}
+@media (max-width: 365px) {
+  .amber-client .amber-dialogue .amber-controls button > .anticon:not(.anticon-clear) { display: none; }
+  .amber-dialogue .amber-status { font-size: 12px; }
+}

@@ -7,13 +7,14 @@ import type { AgentItem } from '@/types/digitalHuman';
 interface AgentShowcasePanelProps {
   agents: AgentItem[];
   onSpeakText: (text: string) => void;
+  onStop: () => void;
 }
 
 /**
  * 对应技术方案 4.3.3 智能体（二期）：
  * 展示智能体列表，点击任意智能体后可打开进行对话
  */
-export const AgentShowcasePanel: React.FC<AgentShowcasePanelProps> = ({ agents, onSpeakText }) => {
+export const AgentShowcasePanel: React.FC<AgentShowcasePanelProps> = ({ agents, onSpeakText, onStop }) => {
   const [selected, setSelected] = useState<AgentItem | null>(null);
   const [messages, setMessages] = useState<Array<{ role: 'user' | 'assistant'; content: string }>>([]);
   const [input, setInput] = useState('');
@@ -41,7 +42,7 @@ export const AgentShowcasePanel: React.FC<AgentShowcasePanelProps> = ({ agents, 
         <div className="amber-agent-title">
           <AgentAvatar agent={selected} />
           <strong>{selected.name}</strong>
-          <Button size="small" onClick={() => setSelected(null)}>
+          <Button size="small" onClick={() => { onStop(); setSelected(null); }}>
             返回列表
           </Button>
         </div>

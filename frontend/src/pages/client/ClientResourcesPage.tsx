@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Empty, Spin } from 'antd';
+import { Empty, Skeleton } from 'antd';
 import {
   ArrowRightOutlined, CodepenOutlined, FileTextOutlined, PlayCircleOutlined, SearchOutlined,
   SortAscendingOutlined, SortDescendingOutlined, SoundOutlined,
@@ -67,11 +67,18 @@ export const ClientResourcesPage: React.FC = () => {
       </div>
 
       {isLoading ? (
-        <div className="ap-empty" role="status"><Spin />正在加载资源…</div>
+        <div className="ap-library" role="status" aria-label="正在加载资源">
+          {[1, 2, 3].map((key) => <div key={key} className="ap-panel ap-placeholder"><Skeleton active paragraph={{ rows: 5 }} /></div>)}
+        </div>
       ) : isError ? (
         <div className="ap-empty" role="alert">资源加载失败<button className="ap-button" onClick={() => refetch()}>重新加载</button></div>
       ) : !items.length ? (
-        <div className="ap-empty"><Empty description={search.trim() ? '没有匹配的资源，换个关键词试试' : '暂无该类型资源'} /></div>
+        <div className="ap-empty"><Empty description={search.trim() ? '没有匹配的资源，换个关键词试试' : '暂无该类型资源'} />
+          {(filter !== 'all' || search) && <button type="button" className="ap-button ap-secondary" onClick={() => {
+            setFilter('all');
+            setSearch('');
+          }}>清除筛选</button>}
+        </div>
       ) : (
         <div className="ap-library">
           {items.map((item) => {
@@ -80,6 +87,7 @@ export const ClientResourcesPage: React.FC = () => {
               <Link key={item.id} to={`/client/resources/${item.resourceType}/${item.id}`} className="ap-resource ap-panel">
                 <ResourceCover item={item}>
                   <span><Icon />{label}</span>
+                  {item.explainContent && <small className="ap-cover-caption">{item.explainContent}</small>}
                 </ResourceCover>
                 <div className="ap-resource-body">
                   <h2>{item.name}</h2>

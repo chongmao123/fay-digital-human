@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AudioOutlined, BookOutlined, CommentOutlined, PlusOutlined, SaveOutlined, SkinOutlined, UserOutlined } from '@ant-design/icons';
 import {
   Button,
@@ -9,6 +9,8 @@ import {
   Divider,
   Input,
   InputNumber,
+  Result,
+  Spin,
   Select,
   Slider,
   Space,
@@ -17,7 +19,8 @@ import {
   message,
 } from 'antd';
 import { assetsApi } from '@/api/assets';
-import { digitalHumanApi } from '@/api/digitalHuman';
+import { canManageHuman, digitalHumanApi } from '@/api/digitalHuman';
+import { useAuth } from '@/contexts/AuthContext';
 import { knowledgeApi } from '@/api/knowledge';
 import type { DigitalHumanConfig, TriggerWordItem } from '@/types/digitalHuman';
 
@@ -32,23 +35,38 @@ const GROUPS = [
 const emptyWord = (): TriggerWordItem => ({ word: '', sensitivity: 0.6 });
 
 export const DigitalHumanFormPage: React.FC = () => {
-  const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const humans = useQuery({ queryKey: ['digitalHumans'], queryFn: digitalHumanApi.list, enabled: !!id });
+  if (id && humans.isPending) return <Spin />;
+  if (id && humans.isError) {
+    return <Result status="error" title="数字人加载失败" extra={<Button onClick={() => humans.refetch()}>重新加载</Button>} />;
+  }
+  const existing = humans.data?.find((item) => item.id === id);
+  if (id && (!existing || !canManageHuman(user, existing))) {
+    return <Result status="403" title="数字人不存在或无权编辑" extra={<Link to="/admin/digital-humans">返回列表</Link>} />;
+  }
+  return <HumanEditor key={id ?? 'new'} existing={existing} />;
+};
+
+function HumanEditor({ existing }: { existing?: DigitalHumanConfig }) {
+  const { user, isAdmin } = useAuth();
+  const id = existing?.id;
+  const navigate = useNavigate();
+  const qc = useQueryClient();
   const [msgApi, contextHolder] = message.useMessage();
-  const { data: digitalHumans = [] } = useQuery({ queryKey: ['digitalHumans'], queryFn: digitalHumanApi.list });
   const { data: avatars = [] } = useQuery({ queryKey: ['avatars'], queryFn: assetsApi.listAvatars });
   const { data: backgrounds = [] } = useQuery({ queryKey: ['backgrounds'], queryFn: assetsApi.listBackgrounds });
   const { data: voices = [] } = useQuery({ queryKey: ['voices'], queryFn: assetsApi.listVoices });
-  const { data: docKbs = [] } = useQuery({ queryKey: ['knowledgeBases', 'doc'], queryFn: () => knowledgeApi.list('doc') });
-  const { data: qaKbs = [] } = useQuery({ queryKey: ['knowledgeBases', 'qa'], queryFn: () => knowledgeApi.list('qa') });
-
-  const existing = useMemo(() => digitalHumans.find((item) => item.id === id), [digitalHumans, id]);
+  const { data: docKbs = [] } = useQuery({ queryKey: ['kbs', 'doc'], queryFn: () => knowledgeApi.list('doc') });
+  const { data: qaKbs = [] } = useQuery({ queryKey: ['kbs', 'qa'], queryFn: () => knowledgeApi.list('qa') });
 
   const [form, setForm] = useState<DigitalHumanConfig>(() => ({
     id: '',
-    ownerType: 'system',
-    ownerUsername: '系统管理员',
-    previewUrl: '',
+    ownerType: existing?.ownerType ?? (isAdmin ? 'system' : 'user'),
+    ownerUserId: existing ? existing.ownerUserId : user?.id,
+    ownerUsername: existing?.ownerUsername ?? user?.username ?? '',
+    previewUrl: existing?.previewUrl ?? '',
     name: existing?.name ?? '',
     description: existing?.description ?? '',
     persona: existing?.persona ?? '',
@@ -82,8 +100,9 @@ export const DigitalHumanFormPage: React.FC = () => {
       return;
     }
     const payload: Omit<DigitalHumanConfig, 'id' | 'createdAt' | 'status'> = {
-      ownerType: form.ownerType,
-      ownerUsername: form.ownerUsername,
+      ownerType: isAdmin ? form.ownerType : 'user',
+      ownerUserId: isAdmin ? form.ownerUserId : user?.id,
+      ownerUsername: isAdmin ? form.ownerUsername : user?.username ?? '',
       previewUrl: form.previewUrl,
       name: form.name,
       description: form.description,
@@ -108,6 +127,7 @@ export const DigitalHumanFormPage: React.FC = () => {
         await digitalHumanApi.create(payload);
         msgApi.success('数字人已创建');
       }
+      void qc.invalidateQueries({ queryKey: ['digitalHumans'] });
       navigate('/admin/digital-humans');
     } catch (err) {
       msgApi.error(err instanceof Error ? err.message : '保存失败');
@@ -207,6 +227,7 @@ export const DigitalHumanFormPage: React.FC = () => {
                 <label htmlFor="human-owner">归属</label>
                 <Select
                   id="human-owner"
+                  disabled={!isAdmin}
                   value={form.ownerType}
                   onChange={(value) => set('ownerType', value)}
                   options={[{ value: 'system', label: '系统数字人' }, { value: 'user', label: '用户数字人' }]}
@@ -284,6 +305,6 @@ export const DigitalHumanFormPage: React.FC = () => {
       </div>
     </div>
   );
-};
+}
 
 export default DigitalHumanFormPage;

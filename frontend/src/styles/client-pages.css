@@ -1,11 +1,11 @@
 /* 客户端子页面。弹窗通过独立 ap-chat / ap-video 类应用样式。 */
 .ap-page {
-  --ap-ink: #18294d;
-  --ap-muted: #576b90;
-  --ap-blue: #405be1;
-  --ap-line: #dfe7f6;
+  --ap-ink: var(--hp-ink);
+  --ap-muted: var(--amber-muted);
+  --ap-blue: var(--hp-accent);
+  --ap-line: var(--hp-line);
   --ap-gap: clamp(16px, 1.6vw, 26px);
-  --ap-shadow: 0 12px 34px #35549f0e, 0 2px 6px #35549f08;
+  --ap-shadow: var(--amber-shadow);
   min-height: 100vh;
   min-height: 100dvh;
   color: var(--ap-ink);
@@ -183,6 +183,30 @@
   box-shadow: 0 2px 10px #324c9a19;
 }
 .ap-cover .anticon { font-size: 16px; }
+.ap-placeholder { padding: 28px; }
+.ap-cover-caption {
+  position: absolute;
+  inset: auto 0 0;
+  background: linear-gradient(transparent, #0d1d48df 36%);
+  color: white;
+  padding: 42px 18px 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  opacity: 0;
+  translate: 0 6px;
+  transition: opacity .22s, translate .22s;
+  max-height: 100%;
+  overflow: hidden;
+}
+.ap-resource:is(:hover,:focus-visible) .ap-cover-caption { opacity: 1; translate: 0 0; }
+.ap-steps { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 18px; }
+.ap-guide .ap-steps .anticon { color: #8797bd; font-size: 12px; }
+.ap-steps span:not(.anticon) { display: inline-flex; gap: 8px; align-items: center; color: #334b85; }
+.ap-guide .ap-steps span:not(.anticon) .anticon { color: var(--ap-blue); font-size: 18px; }
+@media (max-width: 600px) {
+  .ap-steps { display: grid; grid-template-columns: 1fr 1fr; }
+  .ap-steps > .anticon { display: none; }
+}
 .ap-resource-body { display: flex; flex: 1; flex-direction: column; padding: 20px 22px 18px; }
 .ap-resource-body p { color: var(--ap-muted); font-size: 14px; margin: 7px 0 20px; }
 .ap-meta {

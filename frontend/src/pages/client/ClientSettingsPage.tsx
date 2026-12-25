@@ -8,9 +8,10 @@ import {
 } from '@ant-design/icons';
 import { digitalHumanApi } from '@/api/digitalHuman';
 import { ClientPageShell } from '@/components/client/ClientPageShell';
+import { VoicePreview } from '@/components/client/VoicePreview';
 import { useAuth } from '@/contexts/AuthContext';
 import type { ClientSettings } from '@/types/client';
-import { clearClientCredential, loadClientSettings, saveClientSettings } from '@/utils/storage';
+import { loadClientSettings, saveClientSettings } from '@/utils/storage';
 import { DEFAULT_TTS_VOICE, TTS_VOICE_OPTIONS } from '@/utils/voiceOptions';
 
 const DEFAULT_SETTINGS: ClientSettings = {
@@ -48,7 +49,6 @@ export const ClientSettingsPage: React.FC = () => {
   };
 
   const handleExit = async () => {
-    clearClientCredential();
     await logout();
     navigate('/login', { replace: true });
   };
@@ -100,7 +100,8 @@ export const ClientSettingsPage: React.FC = () => {
                   </span>
                   <span>
                     <strong>{human.name}</strong>
-                    {human.ownerType === 'system' ? '系统数字人' : `用户 · ${human.ownerUsername}`}
+                    {human.description || (human.ownerType === 'system' ? '系统数字人' : `用户 · ${human.ownerUsername}`)}
+                    {active && human.wakeWords[0]?.word && <small>唤醒词「{human.wakeWords[0].word}」</small>}
                   </span>
                   {active ? <CheckCircleFilled /> : <span className="ap-unchecked" />}
                 </button>
@@ -140,7 +141,7 @@ export const ClientSettingsPage: React.FC = () => {
               }))}
             />
           </div>
-          <p className="ap-voice-tip">连接 Fay 服务后使用 Edge 语音，服务不可用时尝试浏览器朗读。</p>
+          <VoicePreview settings={settings} human={displayedHuman} />
           <div>数字人音量<output>{settings.digitalHumanVolume}%</output></div>
           <Slider min={0} max={100} ariaLabelForHandle="数字人音量" value={settings.digitalHumanVolume}
             onChange={(value) => patch({ digitalHumanVolume: value })} />

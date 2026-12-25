@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { createAmberGuide } from './amberGuide';
+import { portraitView, preparePortrait, type StageFraming } from './stagePortrait';
 import {
   AvatarAnimator,
   clipSetUrl,
@@ -17,7 +18,11 @@ import {
   type VisemeStep,
 } from '@/utils/speechVisemes';
 
+export type StageStatus = 'loading' | 'ready' | 'fallback' | 'unavailable';
+
 export interface DigitalHumanStage3DProps {
+  framing?: StageFraming;
+  onStageStatus?: (status: StageStatus) => void;
   /** 对应 3.2/4.3.1 的动画状态：待机、打招呼、聆听、思考、回复/讲解 */
   animationState: DialogueState | 'explaining';
   /** 是否正在语音输出（驱动唇形同步口型） */
@@ -48,7 +53,7 @@ const SCENE_THEME: Record<string, { bg: number; floor: number; ring: number }> =
   白色站台: { bg: 0xEEF3FA, floor: 0xFFFFFF, ring: 0x2246D8 },
   展厅: { bg: 0xEDF0F4, floor: 0xFFFFFF, ring: 0x2246D8 },
   通道: { bg: 0xEAEFF7, floor: 0xFFFFFF, ring: 0x4A6FE3 },
-  图书馆: { bg: 0xF3F1EC, floor: 0xFFFFFF, ring: 0xC77A12 },
+  图书馆: { bg: 0xF3F1EC, floor: 0xF4F7FF, ring: 0x7894FF },
 };
 
 function resolveSceneTheme(sceneName?: string) {
@@ -83,20 +88,34 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
   avatarRole = '教育讲师',
   sceneName = '展厅',
   interactiveOrbit = true,
+  framing = 'full',
+  onStageStatus,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const stateRef = useRef({ animationState, isSpeaking, speechCue, avatarRole, sceneName });
-  stateRef.current = { animationState, isSpeaking, speechCue, avatarRole, sceneName };
+  const stateRef = useRef({ animationState, isSpeaking, speechCue, avatarRole, sceneName, framing, onStageStatus });
+  stateRef.current = { animationState, isSpeaking, speechCue, avatarRole, sceneName, framing, onStageStatus };
 
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
+    const report = (status: StageStatus) => {
+      container.dataset.modelStatus = status;
+      stateRef.current.onStageStatus?.(status);
+    };
+    report('loading');
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      report('unavailable');
+      return;
+    }
     const scene = new THREE.Scene();
     const initialTheme = resolveSceneTheme(stateRef.current.sceneName);
 
     const camera = new THREE.PerspectiveCamera(
-      38,
+      28,
       Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight),
       0.1,
       50,
@@ -105,33 +124,34 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
     camera.position.set(0, 1.36, 4);
     camera.lookAt(camTarget);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     // 默认 NoToneMapping 会把 >1 的亮度截断成白色，导致皮肤/头发洗白。
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.08;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
-    container.dataset.modelStatus = 'loading';
 
     // 灯光系统：半球环境光 + 暖主光 + 冷补光 + 轮廓光，适配 Rocketbox PBR 贴图。
-    const ambient = new THREE.HemisphereLight(0xffffff, 0x8d97a5, 1.15);
+    const ambient = new THREE.HemisphereLight(0xfffbf7, 0xbad0ed, 1.45);
     scene.add(ambient);
-    const keyLight = new THREE.DirectionalLight(0xfff4e8, 2.1);
-    keyLight.position.set(1.8, 3.2, 3.2);
+    const keyLight = new THREE.DirectionalLight(0xfff3e8, 2.25);
+    keyLight.position.set(-2.2, 3.1, 3.6);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.normalBias = .012;
+    Object.assign(keyLight.shadow.camera, { left: -1.5, right: 1.5, top: 2.3, bottom: -1.2, far: 10 });
+    keyLight.shadow.camera.updateProjectionMatrix();
     scene.add(keyLight);
-    const fillLight = new THREE.DirectionalLight(0xe8f0ff, 1.0);
-    fillLight.position.set(-2.4, 1.6, 2.4);
+    const fillLight = new THREE.DirectionalLight(0xe8f0ff, 1.15);
+    fillLight.position.set(2.4, 1.1, 3.2);
     scene.add(fillLight);
-    const rimFill = new THREE.DirectionalLight(0xdfe9ff, 1.3);
-    rimFill.position.set(-1.5, 2.8, -2.5);
+    const rimFill = new THREE.DirectionalLight(0xd4e6ff, 2.1);
+    rimFill.position.set(1.6, 2.6, -2.5);
     scene.add(rimFill);
     const rimLight = new THREE.PointLight(initialTheme.ring, 0.35, 10);
     rimLight.position.set(-2, 2.5, -1.5);
@@ -151,7 +171,7 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
     scene.add(platform);
 
     const ringMat = new THREE.MeshBasicMaterial({ color: initialTheme.ring });
-    const glowRing = new THREE.Mesh(new THREE.TorusGeometry(.603, .006, 10, 80), ringMat);
+    const glowRing = new THREE.Mesh(new THREE.TorusGeometry(.59, .004, 10, 80), ringMat);
     glowRing.rotation.x = Math.PI / 2;
     glowRing.position.y = 0.01;
     platform.add(glowRing);
@@ -169,7 +189,7 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       vertexShader: `varying vec2 vUv;
         void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `varying vec2 vUv;
-        void main() { gl_FragColor = vec4(.14, .22, .46, .32 * (1. - smoothstep(.0, .5, distance(vUv, vec2(.5))))); }`,
+        void main() { gl_FragColor = vec4(.09, .14, .31, .45 * (1. - smoothstep(.0, .5, distance(vUv, vec2(.5))))); }`,
     }));
     shade.rotation.x = -Math.PI / 2;
     shade.scale.y = .65;
@@ -211,19 +231,21 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
     let waveStartedAt = 0;
     let disposed = false;
 
-    let framingReady = false;
-    const modelBox = new THREE.Box3();
-    let homeDistance = 4;
+    let height = 2.08;
+    let feet = 0;
     let zoomFactor = 1;
-
-    const computeHomeDistance = (aspect: number) => {
-      if (!framingReady) return 4;
-      const size = modelBox.getSize(new THREE.Vector3());
-      const fitHeight = Math.max(1.2, size.y * 1.26);
-      const fitWidth = Math.max(0.7, size.x * 1.22);
-      const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-      return Math.max(fitHeight / (2 * tan), fitWidth / (2 * tan * Math.max(0.4, aspect)));
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const frameCamera = (dt: number) => {
+      const view = portraitView(stateRef.current.framing, camera.aspect, height, modelReady);
+      const distance = view.span / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+      const blend = dt && !reduceMotion.matches ? 1 - Math.exp(-10 * dt) : 1;
+      camTarget.y += (feet + view.target - camTarget.y) * blend;
+      camera.position.y += (feet + view.eye - camera.position.y) * blend;
+      camera.position.z += (camTarget.z + distance * zoomFactor - camera.position.z) * blend;
+      camera.position.x = camTarget.x;
+      camera.lookAt(camTarget);
     };
+    frameCamera(0);
 
     const playClip = (name: string, restart = false) => {
       if (!animator || !clipSet || !avatar) return;
@@ -234,20 +256,40 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       if (name === 'wave') waveStartedAt = performance.now();
     };
 
+    let loadExpired = false;
+    const deadline = window.setTimeout(() => {
+      loadExpired = true;
+      showFallback();
+    }, 20_000);
+
+    function showFallback() {
+      if (disposed) return;
+      animator?.dispose();
+      animator = null;
+      avatar?.scene.removeFromParent();
+      avatar?.dispose();
+      avatar = null;
+      modelReady = false;
+      proceduralParts.forEach((part) => { part.visible = true; });
+      frameCamera(0);
+      report('fallback');
+    }
+
     void (async () => {
       const loadedAvatar = await loadAvatar(
         `${AVATAR_BASE_URL}${AVATAR_ID}.${AVATAR_LOD}.glb`,
         { castShadow: true, receiveShadow: true },
       );
-      if (disposed) {
+      if (disposed || loadExpired) {
         loadedAvatar.dispose();
         return;
       }
       avatar = loadedAvatar;
       const loadedClips = await loadClipSet(clipSetUrl('female', AVATAR_CLIPS_URL));
       // 等待动作库时若页面卸载，清理函数已释放 avatar。
-      if (disposed) return;
+      if (disposed || loadExpired) return;
       clipSet = loadedClips;
+      preparePortrait(loadedAvatar.scene);
       characterRoot.add(loadedAvatar.scene);
       animator = new AvatarAnimator(loadedAvatar, { fade: 0.4 });
       playClip('idle');
@@ -256,37 +298,24 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
         part.visible = false;
       });
       modelReady = true;
-      container.dataset.modelStatus = 'ready';
-
-      // 按模型包围盒取景：全身入镜、居中，不切脚。
+      // 固定站姿基准，挥手或呼吸时不重复计算包围盒。
       characterRoot.updateMatrixWorld(true);
-      modelBox.makeEmpty();
-      modelBox.expandByObject(loadedAvatar.scene);
-      const size = modelBox.getSize(new THREE.Vector3());
+      const modelBox = new THREE.Box3().setFromObject(loadedAvatar.scene);
+      height = modelBox.max.y - modelBox.min.y;
+      feet = modelBox.min.y;
       const center = modelBox.getCenter(new THREE.Vector3());
       // 写实角色比备用角色小，缩小底座以免碰到名牌和窗口下沿。
-      platform.scale.setScalar(0.76);
-      camTarget.set(center.x, center.y - size.y * 0.035, center.z);
-      framingReady = true;
+      platform.scale.setScalar(0.8);
+      platform.position.y = feet;
+      camTarget.set(center.x, center.y, center.z);
       zoomFactor = 1;
-      homeDistance = computeHomeDistance(camera.aspect);
-      camera.position.set(camTarget.x, camTarget.y + 0.1, camTarget.z + homeDistance);
-      camera.lookAt(camTarget);
+      frameCamera(0);
+      report('ready');
     })().catch((error) => {
-      if (disposed) return;
+      if (disposed || loadExpired) return;
       console.warn('[DigitalHumanStage3D] Rocketbox avatar load failed, using placeholder:', error);
-      animator?.dispose();
-      animator = null;
-      avatar?.scene.removeFromParent();
-      avatar?.dispose();
-      avatar = null;
-      modelReady = false;
-      container.dataset.modelStatus = 'fallback';
-      // 加载失败时恢复程序化占位人形，避免白屏。
-      proceduralParts.forEach((part) => {
-        part.visible = true;
-      });
-    });
+      showFallback();
+    }).finally(() => window.clearTimeout(deadline));
 
     // 交互轨道控制（简易零依赖拖拽旋转+滚轮缩放）
     let isDragging = false;
@@ -324,12 +353,19 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
-      homeDistance = computeHomeDistance(camera.aspect);
+      frameCamera(0);
     };
     const resizeObserver = new ResizeObserver(onResize);
     resizeObserver.observe(container);
 
     let animId = 0;
+    const onContextLost = () => {
+      cancelAnimationFrame(animId);
+      window.clearTimeout(deadline);
+      loadExpired = true;
+      report('unavailable');
+    };
+    dom.addEventListener('webglcontextlost', onContextLost);
     // 随机眨眼调度器（2~4秒随机）
     let nextBlinkTime = performance.now() + 2000 + Math.random() * 2000;
     let blinkEndTime = 0;
@@ -432,10 +468,7 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
 
       // 动作库自带骨盆起伏与呼吸，不再叠加整体上下浮动，只保留旋转控制。
       characterRoot.rotation.y = THREE.MathUtils.lerp(characterRoot.rotation.y, targetYaw, 0.12);
-      camera.position.z = damp(camera.position.z, camTarget.z + homeDistance * zoomFactor, 7, dt);
-      camera.position.y = damp(camera.position.y, camTarget.y + (modelReady ? 0.10 : 0.335), 6, dt);
-      camera.position.x = camTarget.x;
-      camera.lookAt(camTarget);
+      frameCamera(dt);
 
       // ---------- Rocketbox 口型采样 ----------
       let mouthOpenTarget = 0;
@@ -587,6 +620,8 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
 
     return () => {
       disposed = true;
+      window.clearTimeout(deadline);
+      dom.removeEventListener('webglcontextlost', onContextLost);
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
       dom.removeEventListener('pointerdown', onPointerDown);
@@ -616,6 +651,7 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
         });
         material.dispose();
       });
+      keyLight.shadow.dispose();
       renderer.dispose();
       dom.remove();
     };

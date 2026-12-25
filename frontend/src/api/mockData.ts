@@ -381,7 +381,7 @@ export const mockResources: ResourceItem[] = [
     ownerUsername: '系统管理员',
     previewUrl: '',
     name: '智慧展厅数字人宣传片',
-    keywords: ['展厅', '宣传', '企业介绍', '数字人'],
+    keywords: ['展厅', '宣传', '企业介绍', '数字人视频'],
     digitalHumanExplain: true,
     driveMode: 'text',
     explainContent: '这是琥珀AI数字人智慧展厅宣传片，为您展示数字人在教育、文旅和企业接待中的多模态交互能力。',

@@ -13,7 +13,7 @@
 ### 启动步骤
 ```bash
 # 1. 进入 frontend 目录后安装依赖
-pnpm install
+pnpm install --frozen-lockfile
 
 # 2. 启动开发服务器（默认地址 http://localhost:5173）
 pnpm dev
@@ -77,8 +77,9 @@ pnpm dev
 **主要修改文件：**
 - **全局主题与基础样式**：`src/App.tsx`（Ant Design `ConfigProvider` 的 `theme.token`）与 `src/index.css`
 - **3D 客户端界面视觉**：
-  - `src/pages/client/ClientLoadingPage.tsx`（欢迎页、右下角热更新进度样式）
-  - `src/pages/client/ClientHomePage.tsx`（全屏布局、右侧半透明操作区、收起菜单后的居中字幕条）
+  - `src/pages/client/ClientLoadingPage.tsx`（版本检查与舞台过渡）
+  - `src/pages/client/ClientHomePage.tsx`（工作台布局与模块切换）
+  - `src/components/client/ClientStage.tsx`（镜头、全屏、语音状态、字幕和重试）
   - `src/components/client/DateWeatherWidget.tsx`（左上角日期与天气 UI）
   - `src/components/client/DialoguePanel.tsx` / `ResourceShowcasePanel.tsx` / `AgentShowcasePanel.tsx`
   - `src/components/client/ClientSettingsModal.tsx`
@@ -94,6 +95,8 @@ pnpm dev
 - **对话与讲解状态机**（`src/hooks/useDigitalHumanDialogue.ts`）：
   - 聆听超时 `30s` 自动回待机；思考超时 `60s` 强制回聆听。
   - 上下文最多保留 `3` 轮（`6` 条消息），聊天记录最多保留 `100` 条。
+  - 切换路由时仅在当前登录会话的内存中保留同一数字人的消息、草稿和上下文。返回舞台进入待机，不自动恢复录音或播报。
+  - 教师平台的单人知识库回答可按姓名尝试查询 `GET /api/teachers?keyword=姓名`。只有完整结果中唯一启用且姓名一致的记录才会生成教师卡。无法匹配或缺少接口时保留原回答。Mock 卡片标有“虚构示例”。
   - 待机 `3` 分钟未唤醒或进入讲解模式时清空上下文并追加「当前对话已结束」。
   - 讲解模式仅在聆听状态下且内容**完全匹配**触发词时进入；若触发词与唤醒词重复，优先执行唤醒。
 - **管理端双角色共用**（`src/pages/admin/*`）：
@@ -104,11 +107,12 @@ pnpm dev
 
 ### 角色 C：3D 渲染 & 语音算法对接同学
 - **3D 数字人模型接入**（`src/components/DigitalHumanStage3D.tsx`）：
-  - 当前使用 Three.js 程序化网格实现 `idle` / `greeting` / `listening` / `thinking` / `replying`（`explaining`）5 种姿态平滑融合（`lerp`）、2~4 秒随机眨眼与口型张合。
-  - 接入真实数字人模型时，保持组件 Props（`animationState`、`isSpeaking`、`avatarRole`、`sceneName`、`interactiveOrbit`）不变，在 `characterRoot` 节点处接入 `GLTFLoader` / `FBXLoader` 与 `AnimationMixer`（动画切换需保留权重融合 `crossFadeTo`）。
-- **实时流式 ASR / LLM / TTS 对接**：
-  - WebSocket 代理已在 `vite.config.ts` 中配置 `/ws`。
-  - 后端语音流就绪后，可在 `src/hooks/useDigitalHumanDialogue.ts` 中替换浏览器的 `SpeechRecognition` 与 `speechSynthesis`，并继续复用 `src/utils/ttsSegmenter.ts`（句号/50字标点分段）与 `src/utils/voiceCommands.ts`（语音指令解析）。
+  - 通过 `rocketbox-threejs` 加载 `public/avatars/rocketbox/` 下的模型和动作库。当前写实角色共用一套模型。镜头取景与服饰调色在 `src/components/stagePortrait.ts`。
+  - 使用 Fay 返回的 `drive` 驱动口型与表情。缺少时间轴时根据文本估算口型。模型或动作加载失败时启用程序化角色，WebGL 不可用时主舞台显示静态形象。
+- **语音输入和播报**
+  - `src/hooks/useVoiceInput.ts` 负责浏览器单句识别与主动取消。`DialogueComposer` 共用于工作台和全屏，识别开始后通过 Web Audio 绘制音量波形，识别结束时释放音频流。临时识别结果仅预览。
+  - `src/hooks/useSpeechPlayback.ts` 负责语音分段、播放、字幕和口型计时。真实模式优先请求 Fay 的 `POST /api/client/tts`，不可用时尝试浏览器朗读，仍失败则显示文字。Mock 模式直接尝试浏览器朗读。
+  - `src/hooks/useDigitalHumanDialogue.ts` 管理单轮问答和讲解循环。切换模块、用户打断或发送新问题时撤销旧请求和播报。
 
 ---
 

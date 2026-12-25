@@ -1,4 +1,5 @@
 import React from 'react';
+import { VoicePreview } from './VoicePreview';
 import { Button, Divider, Modal, Select, Slider, Space, Switch, Typography } from 'antd';
 import { LogoutOutlined, SettingOutlined } from '@ant-design/icons';
 import type { ClientSettings } from '@/types/client';
@@ -13,6 +14,7 @@ interface ClientSettingsModalProps {
   onChangeSettings: (next: Partial<ClientSettings>, reloadRequired?: boolean) => void;
   onGoManagement: () => void;
   onExitClient: () => void;
+  onPreview: () => void;
 }
 
 /**
@@ -27,6 +29,7 @@ export const ClientSettingsModal: React.FC<ClientSettingsModalProps> = ({
   onChangeSettings,
   onGoManagement,
   onExitClient,
+  onPreview,
 }) => {
   // 按系统数字人在前、用户数字人在后排序
   const sortedHumans = [...digitalHumans]
@@ -69,9 +72,6 @@ export const ClientSettingsModal: React.FC<ClientSettingsModalProps> = ({
 
         <div>
           <Typography.Text strong>语音包</Typography.Text>
-          <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginBottom: 6 }}>
-            连接 Fay 服务后，下一句使用所选的 Edge 语音。
-          </Typography.Paragraph>
           <Select
             aria-label="语音包"
             style={{ width: '100%' }}
@@ -82,6 +82,8 @@ export const ClientSettingsModal: React.FC<ClientSettingsModalProps> = ({
               label: `${v.gender === 'female' ? '女声' : '男声'} · ${v.name}（${v.style}）`,
             }))}
           />
+          {open && <VoicePreview settings={settings} onPreview={onPreview}
+            human={sortedHumans.find((d) => d.id === settings.selectedDigitalHumanId) ?? sortedHumans[0]} />}
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -135,7 +137,7 @@ export const ClientSettingsModal: React.FC<ClientSettingsModalProps> = ({
         <Space wrap style={{ width: '100%', justifyContent: 'space-between' }}>
           <Button onClick={onGoManagement}>进入后台</Button>
           <Button danger icon={<LogoutOutlined />} onClick={onExitClient}>
-            退出软件
+            退出登录
           </Button>
         </Space>
       </Space>

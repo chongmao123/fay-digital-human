@@ -51,6 +51,9 @@ export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant' | 'system' | 'error';
   content: string;
+  answerSource?: 'knowledge_base' | 'llm';
+  retryQuestion?: string;
+  teacherName?: string;
   matchedResources?: ResourceItem[];
   timestamp: string;
   isStreaming?: boolean;

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileTextOutlined, PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import {
+  Alert,
   Button,
   Form,
   Input,
@@ -20,7 +21,7 @@ import {
   message,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { digitalHumanApi } from '@/api/digitalHuman';
+import { canManageHuman, digitalHumanApi } from '@/api/digitalHuman';
 import { assetsApi } from '@/api/assets';
 import { knowledgeApi } from '@/api/knowledge';
 import { authApi } from '@/api/auth';
@@ -53,7 +54,7 @@ interface DhFormValues {
 /**
  * 对应技术方案 5.3 & 6.2 数字人管理：
  * - 管理员端：系统数字人 / 用户数字人
- * - 普通用户端：公共数字人（仅查看/移除） / 我的数字人（可增删改）
+ * - 普通用户端：公共数字人（只读） / 我的数字人（可增删改）
  */
 export const DigitalHumanManagementPage: React.FC = () => {
   const qc = useQueryClient();
@@ -67,7 +68,7 @@ export const DigitalHumanManagementPage: React.FC = () => {
   const [editing, setEditing] = useState<DigitalHumanConfig | null>(null);
   const [form] = Form.useForm<DhFormValues>();
 
-  const { data: list = [], isLoading } = useQuery({
+  const { data: list = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['digitalHumans'],
     queryFn: digitalHumanApi.list,
   });
@@ -180,10 +181,12 @@ export const DigitalHumanManagementPage: React.FC = () => {
       };
 
       if (editing) {
+        if (!canManageHuman(user, editing)) throw new Error('无权修改该数字人');
         return digitalHumanApi.update(editing.id, payload);
       }
       return digitalHumanApi.create(payload);
     },
+    onError: (err) => msgApi.error(err.message),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['digitalHumans'] });
       msgApi.success(editing ? '数字人更新成功' : '数字人创建成功');
@@ -194,11 +197,16 @@ export const DigitalHumanManagementPage: React.FC = () => {
   const toggleMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: 'enabled' | 'disabled' }) =>
       digitalHumanApi.toggleStatus(id, status),
+    onError: (err) => msgApi.error(err.message),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['digitalHumans'] }),
   });
 
   const deleteMutation = useMutation({
-    mutationFn: digitalHumanApi.remove,
+    mutationFn: async (record: DigitalHumanConfig) => {
+      if (!canManageHuman(user, record)) throw new Error('无权删除该数字人');
+      await digitalHumanApi.remove(record.id);
+    },
+    onError: (err) => msgApi.error(err.message),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['digitalHumans'] });
       msgApi.success('已删除数字人');
@@ -283,14 +291,12 @@ export const DigitalHumanManagementPage: React.FC = () => {
       title: '操作',
       width: 220,
       render: (_, record) => {
-        const editable = isAdmin || record.ownerType === 'user';
+        if (!canManageHuman(user, record)) return <Typography.Text type="secondary">只读</Typography.Text>;
         return (
           <Space>
-            {editable && (
-              <Button size="small" type="link" onClick={() => openEdit(record)}>
-                编辑
-              </Button>
-            )}
+            <Button size="small" type="link" onClick={() => openEdit(record)}>
+              编辑
+            </Button>
             {isAdmin && (
               <Button
                 size="small"
@@ -306,8 +312,8 @@ export const DigitalHumanManagementPage: React.FC = () => {
               </Button>
             )}
             <Popconfirm
-              title={record.ownerType === 'system' && !isAdmin ? '确认从当前账号列表中移除？' : '确认删除该数字人？'}
-              onConfirm={() => deleteMutation.mutate(record.id)}
+              title={record.ownerType === 'system' ? '删除后所有用户都将无法使用该公共数字人，确认删除？' : '确认删除该数字人？'}
+              onConfirm={() => deleteMutation.mutate(record)}
             >
               <Button size="small" type="link" danger>
                 删除
@@ -376,6 +382,10 @@ export const DigitalHumanManagementPage: React.FC = () => {
         </Button>
       </Space>
 
+      {isError && (
+        <Alert type="warning" showIcon title="数字人列表加载失败"
+          action={<Button size="small" onClick={() => refetch()}>重新加载</Button>} />
+      )}
       <Table rowKey="id" loading={isLoading} columns={columns} dataSource={filteredList} />
 
       <Modal

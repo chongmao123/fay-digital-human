@@ -1,12 +1,12 @@
 import { http, USE_MOCK } from './http';
+import { visibleItems } from '@/utils/ownership';
 import { mockAvatars, mockBackgrounds, mockVoices } from './mockData';
 import type { AvatarAsset, BackgroundAsset, EnableStatus, VoiceAsset } from '@/types/digitalHuman';
 
 export const assetsApi = {
   // 形象管理
   async listAvatars(): Promise<AvatarAsset[]> {
-    if (USE_MOCK) return [...mockAvatars];
-    return http.get('/avatars');
+    return visibleItems(USE_MOCK ? mockAvatars : await http.get<unknown, AvatarAsset[]>('/avatars'));
   },
   async createAvatar(payload: Omit<AvatarAsset, 'id' | 'createdAt' | 'status'>): Promise<AvatarAsset> {
     if (USE_MOCK) {
@@ -49,8 +49,7 @@ export const assetsApi = {
 
   // 背景管理
   async listBackgrounds(): Promise<BackgroundAsset[]> {
-    if (USE_MOCK) return [...mockBackgrounds];
-    return http.get('/backgrounds');
+    return visibleItems(USE_MOCK ? mockBackgrounds : await http.get<unknown, BackgroundAsset[]>('/backgrounds'));
   },
   async createBackground(payload: Omit<BackgroundAsset, 'id' | 'createdAt' | 'status'>): Promise<BackgroundAsset> {
     if (USE_MOCK) {
@@ -93,8 +92,7 @@ export const assetsApi = {
 
   // 声音管理
   async listVoices(): Promise<VoiceAsset[]> {
-    if (USE_MOCK) return [...mockVoices];
-    return http.get('/voices');
+    return visibleItems(USE_MOCK ? mockVoices : await http.get<unknown, VoiceAsset[]>('/voices'));
   },
   async createVoice(payload: Omit<VoiceAsset, 'id' | 'createdAt' | 'status'>): Promise<VoiceAsset> {
     if (USE_MOCK) {

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Empty, Input, Modal, Spin } from 'antd';
+import { Empty, Input, Modal, Skeleton } from 'antd';
 import { ArrowRightOutlined, BookOutlined, MessageOutlined, SendOutlined } from '@ant-design/icons';
 import { agentsApi } from '@/api/agents';
 import { ClientPageShell } from '@/components/client/ClientPageShell';
@@ -47,7 +47,9 @@ export const ClientAgentsPage: React.FC = () => {
       subtitle="选择一位智能体，体验不同场景下的模拟对话。"
     >
       {isLoading ? (
-        <div className="ap-empty" role="status"><Spin />正在加载智能体…</div>
+        <div className="ap-agents" role="status" aria-label="正在加载智能体">
+          {[1, 2].map((key) => <div key={key} className="ap-panel ap-placeholder"><Skeleton active avatar paragraph={{ rows: 4 }} /></div>)}
+        </div>
       ) : isError ? (
         <div className="ap-empty" role="alert">智能体加载失败<button className="ap-button" onClick={() => refetch()}>重新加载</button></div>
       ) : !enabledAgents.length ? (
@@ -59,12 +61,12 @@ export const ClientAgentsPage: React.FC = () => {
               onClick={() => openAgent(agent)} aria-label={`与${agent.name}开始对话`}>
               <span className="ap-agent-heading">
                 <AgentAvatar agent={agent} />
-                <span><strong>{agent.name}</strong>{agent.description}</span>
+                <span><strong>{agent.name}<small>{agent.ownerType === 'system' ? '公共' : '我的'}</small></strong>{agent.description}</span>
               </span>
               <span className="ap-greeting"><MessageOutlined />{agent.greeting}</span>
               <span className="ap-agent-footer">
                 <BookOutlined />训练资料 {agent.trainingFilesCount} 份
-                <strong>开始对话 <ArrowRightOutlined /></strong>
+                <strong>模拟对话 <ArrowRightOutlined /></strong>
               </span>
             </button>
           ))}

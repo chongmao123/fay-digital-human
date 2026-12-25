@@ -27,6 +27,7 @@ import type { ColumnsType } from 'antd/es/table';
 import { knowledgeApi } from '@/api/knowledge';
 import { authApi } from '@/api/auth';
 import { useAuth } from '@/contexts/AuthContext';
+import { canEditItem } from '@/utils/ownership';
 import type { EnableStatus, KnowledgeBase, ScopeOwner } from '@/types/digitalHuman';
 
 interface KnowledgeManagementPageProps {
@@ -52,6 +53,7 @@ export const KnowledgeManagementPage: React.FC<KnowledgeManagementPageProps> = (
   const [kbForm] = Form.useForm<{ ownerUserId?: string; name: string; description?: string }>();
 
   const [manageTarget, setManageTarget] = useState<KnowledgeBase | null>(null);
+  const canEditContent = !!manageTarget && canEditItem(user, manageTarget);
   const [qaAddOpen, setQaAddOpen] = useState(false);
   const [qaForm] = Form.useForm<{ question: string; answer: string }>();
   const [selectedQaKeys, setSelectedQaKeys] = useState<React.Key[]>([]);
@@ -197,11 +199,11 @@ export const KnowledgeManagementPage: React.FC<KnowledgeManagementPageProps> = (
       title: '操作',
       width: 280,
       render: (_, record) => {
-        const editable = isAdmin || record.ownerType === 'user';
+        const editable = canEditItem(user, record);
         return (
           <Space>
             <Button size="small" type="link" onClick={() => setManageTarget(record)}>
-              {isDoc ? '管理文件' : '管理问答'}
+              {editable ? '管理' : '查看'}{isDoc ? '文件' : '问答'}
             </Button>
             {editable && (
               <Button
@@ -330,14 +332,19 @@ export const KnowledgeManagementPage: React.FC<KnowledgeManagementPageProps> = (
       {/* 管理文件 / 管理问答弹窗 */}
       <Modal
         open={Boolean(manageTarget)}
-        onCancel={() => setManageTarget(null)}
+        onCancel={() => {
+          setManageTarget(null);
+          setSelectedQaKeys([]);
+          setQaAddOpen(false);
+          qaForm.resetFields();
+        }}
         footer={null}
         width={760}
-        title={`${manageTarget?.name} — ${isDoc ? '管理文件' : '管理问答'}`}
+        title={`${manageTarget?.name} — ${isDoc ? '文件' : '问答'}${canEditContent ? '' : '（只读）'}`}
       >
         {manageTarget && isDoc && (
           <Space direction="vertical" style={{ width: '100%' }} size="middle">
-            <Upload.Dragger
+            {canEditContent && <Upload.Dragger
               accept=".doc,.docx,.pdf,.txt,.md,.markdown"
               multiple
               showUploadList={false}
@@ -364,7 +371,7 @@ export const KnowledgeManagementPage: React.FC<KnowledgeManagementPageProps> = (
                 <InboxOutlined />
               </p>
               <p className="ant-upload-text">点击或拖拽文件上传（支持 doc, docx, pdf, txt, markdown，每个不超过 15MB）</p>
-            </Upload.Dragger>
+            </Upload.Dragger>}
 
             <Table
               rowKey="id"
@@ -382,26 +389,14 @@ export const KnowledgeManagementPage: React.FC<KnowledgeManagementPageProps> = (
 
         {manageTarget && !isDoc && (
           <Space direction="vertical" style={{ width: '100%' }} size="middle">
-            <Space wrap>
+            {canEditContent && <Space wrap>
               <Button type="primary" icon={<PlusOutlined />} onClick={() => setQaAddOpen(true)}>
                 添加问答
               </Button>
               <Button icon={<DownloadOutlined />} onClick={downloadQaTemplate}>
                 下载批量导入模板
               </Button>
-              <Upload
-                accept=".xlsx,.xls,.csv"
-                showUploadList={false}
-                beforeUpload={() => {
-                  addQaMutation.mutate({
-                    question: '批量导入示例问题',
-                    answer: '由批量导入模板解析生成的标准回答内容。',
-                  });
-                  return false;
-                }}
-              >
-                <Button>批量导入</Button>
-              </Upload>
+              <Button disabled title="尚未接入文件解析，请使用添加问答">批量导入（暂不可用）</Button>
               <Button
                 danger
                 icon={<DeleteOutlined />}
@@ -410,16 +405,16 @@ export const KnowledgeManagementPage: React.FC<KnowledgeManagementPageProps> = (
               >
                 批量删除 ({selectedQaKeys.length})
               </Button>
-            </Space>
+            </Space>}
 
             <Table
               rowKey="id"
               size="small"
               dataSource={qaPairs}
-              rowSelection={{
+              rowSelection={canEditContent ? {
                 selectedRowKeys: selectedQaKeys,
                 onChange: setSelectedQaKeys,
-              }}
+              } : undefined}
               columns={[
                 { title: '问题', dataIndex: 'question' },
                 { title: '回答', dataIndex: 'answer', ellipsis: true },
@@ -431,7 +426,7 @@ export const KnowledgeManagementPage: React.FC<KnowledgeManagementPageProps> = (
       </Modal>
 
       <Modal
-        open={qaAddOpen}
+        open={canEditContent && qaAddOpen}
         title="添加问答"
         onCancel={() => setQaAddOpen(false)}
         onOk={() => qaForm.submit()}

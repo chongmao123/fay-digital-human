@@ -1,27 +1,41 @@
 import React from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { Result, Button } from 'antd';
+import { Result, Button, Spin } from 'antd';
 import { useAuth } from '@/contexts/AuthContext';
 import type { ModulePermissionKey } from '@/types/auth';
+import type { DialogueSnapshot } from '@/hooks/useDigitalHumanDialogue';
 import { LoginPage } from '@/pages/LoginPage';
 import { ClientLoadingPage } from '@/pages/client/ClientLoadingPage';
-import { ClientHomePage } from '@/pages/client/ClientHomePage';
 import { ClientResourcesPage } from '@/pages/client/ClientResourcesPage';
 import { ResourceViewerPage } from '@/pages/client/ResourceViewerPage';
 import { ClientAgentsPage } from '@/pages/client/ClientAgentsPage';
 import { ClientSettingsPage } from '@/pages/client/ClientSettingsPage';
 import { ClientRulesPage } from '@/pages/client/ClientRulesPage';
 import { AdminLayout } from '@/components/AdminLayout';
-import { DashboardPage } from '@/pages/admin/DashboardPage';
 import { DigitalHumanFormPage } from '@/pages/admin/DigitalHumanFormPage';
 import { UserManagementPage } from '@/pages/admin/UserManagementPage';
 import { DigitalHumanManagementPage } from '@/pages/admin/DigitalHumanManagementPage';
 import { AssetLibraryPage } from '@/pages/admin/AssetLibraryPage';
 import { VoiceManagementPage } from '@/pages/admin/VoiceManagementPage';
 import { KnowledgeManagementPage } from '@/pages/admin/KnowledgeManagementPage';
-import { ResourceManagementPage } from '@/pages/admin/ResourceManagementPage';
 import { AgentManagementPage } from '@/pages/admin/AgentManagementPage';
 import { ClientVersionPage } from '@/pages/admin/ClientVersionPage';
+
+// 登录时不预加载 Three.js 与图表库。页面分包加载失败时允许刷新重试。
+function PageUnavailable() {
+  return (
+    <Result status="warning" title="页面资源加载失败" subTitle="请检查网络，恢复后重新加载页面。"
+      extra={<Button type="primary" onClick={() => window.location.reload()}>重新加载</Button>} />
+  );
+}
+
+function lazyPage<Props extends object>(load: () => Promise<React.FC<Props>>) {
+  return React.lazy<React.FC<Props>>(async () => ({ default: await load().catch(() => PageUnavailable) }));
+}
+
+const ClientHomePage = lazyPage(async () => (await import('@/pages/client/ClientHomePage')).ClientHomePage);
+const DashboardPage = lazyPage(async () => (await import('@/pages/admin/DashboardPage')).DashboardPage);
+const ResourceManagementPage = lazyPage(async () => (await import('@/pages/admin/ResourceManagementPage')).ResourceManagementPage);
 
 const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated } = useAuth();
@@ -66,6 +80,20 @@ const RequirePermission: React.FC<{ perm: ModulePermissionKey; children: React.R
 };
 
 export const AppRouter: React.FC = () => {
+  const loading = (
+    <div role="status" style={{ display: 'grid', placeItems: 'center', minHeight: '100dvh' }}>
+      <Spin size="large" aria-label="正在加载页面" />
+    </div>
+  );
+  return (
+    <React.Suspense fallback={loading}>
+      <AppRoutes />
+    </React.Suspense>
+  );
+};
+
+const AppRoutes: React.FC = () => {
+  const dialogueMemory = React.useRef<DialogueSnapshot | null>(null);
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
@@ -82,7 +110,7 @@ export const AppRouter: React.FC = () => {
         path="/client"
         element={
           <RequireAuth>
-            <ClientHomePage />
+            <ClientHomePage memory={dialogueMemory} />
           </RequireAuth>
         }
       />
@@ -261,17 +289,17 @@ export const AppRouter: React.FC = () => {
       >
         <Route index element={<DashboardPage />} />
         <Route path="dashboard" element={<DashboardPage />} />
-        <Route path="digital-humans" element={<DigitalHumanManagementPage />} />
-        <Route path="digital-humans/new" element={<DigitalHumanFormPage />} />
-        <Route path="avatars" element={<AssetLibraryPage kind="avatar" />} />
-        <Route path="backgrounds" element={<AssetLibraryPage kind="background" />} />
-        <Route path="voices" element={<VoiceManagementPage />} />
-        <Route path="knowledge-docs" element={<KnowledgeManagementPage kbType="doc" />} />
-        <Route path="knowledge-qa" element={<KnowledgeManagementPage kbType="qa" />} />
-        <Route path="resources-video" element={<ResourceManagementPage resourceType="video" />} />
-        <Route path="resources-doc" element={<ResourceManagementPage resourceType="doc" />} />
-        <Route path="resources-3d" element={<ResourceManagementPage resourceType="model3d" />} />
-        <Route path="agents" element={<AgentManagementPage />} />
+        <Route path="digital-humans" element={<Navigate to="/admin/digital-humans" replace />} />
+        <Route path="digital-humans/new" element={<Navigate to="/admin/digital-humans/new" replace />} />
+        <Route path="avatars" element={<Navigate to="/admin/avatars" replace />} />
+        <Route path="backgrounds" element={<Navigate to="/admin/backgrounds" replace />} />
+        <Route path="voices" element={<Navigate to="/admin/voices" replace />} />
+        <Route path="knowledge-docs" element={<Navigate to="/admin/knowledge/doc" replace />} />
+        <Route path="knowledge-qa" element={<Navigate to="/admin/knowledge/qa" replace />} />
+        <Route path="resources-video" element={<Navigate to="/admin/resources/video" replace />} />
+        <Route path="resources-doc" element={<Navigate to="/admin/resources/doc" replace />} />
+        <Route path="resources-3d" element={<Navigate to="/admin/resources/model3d" replace />} />
+        <Route path="agents" element={<Navigate to="/admin/agents" replace />} />
       </Route>
 
       <Route path="/" element={<Navigate to="/login" replace />} />

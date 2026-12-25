@@ -1,18 +1,14 @@
 import { http, USE_MOCK } from './http';
 import { mockUsers } from './mockData';
+import { loadAuthSession } from '@/utils/storage';
 import type { AuthSession, LoginPayload, UserAccount } from '@/types/auth';
 
 export const authApi = {
   async login(payload: LoginPayload): Promise<AuthSession> {
     if (USE_MOCK) {
       await new Promise((r) => setTimeout(r, 250));
-      const matched =
-        mockUsers.find((u) => u.account === payload.account.trim()) ??
-        (payload.account === 'admin' ? mockUsers[0] : mockUsers[1]);
-
-      if (!payload.password) {
-        throw new Error('请输入密码');
-      }
+      const matched = mockUsers.find((u) => u.account === payload.account.trim());
+      if (!matched || !payload.password) throw new Error('请输入有效的演示账号和密码');
       if (matched.status === 'disabled') {
         throw new Error('当前账号已被禁用，请联系管理员');
       }
@@ -29,7 +25,10 @@ export const authApi = {
 
   async getCurrentUser(): Promise<UserAccount> {
     if (USE_MOCK) {
-      return mockUsers[0];
+      const id = loadAuthSession()?.user.id;
+      const user = mockUsers.find((item) => item.id === id);
+      if (!user) throw new Error('登录已过期，请重新登录');
+      return user;
     }
     return http.get('/auth/me');
   },

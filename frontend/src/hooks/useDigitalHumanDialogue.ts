@@ -1,22 +1,33 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { clientRuntimeApi } from '@/api/clientRuntime';
-import type { ChatMessage, DialogueMode, DialogueState, DriveSignals, SpeechCue } from '@/types/client';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { CHAT_TIMEOUT_MS, clientRuntimeApi } from '@/api/clientRuntime';
+import type { ChatMessage, DialogueMode, DialogueState } from '@/types/client';
 import type { DigitalHumanConfig, ResourceItem } from '@/types/digitalHuman';
-import { mapApiErrorMessage, ApiRequestError } from '@/utils/errorMessages';
-import { segmentTextForTts } from '@/utils/ttsSegmenter';
+import { ApiRequestError } from '@/utils/errorMessages';
 import { parseVoiceCommand, type ParsedVoiceCommand } from '@/utils/voiceCommands';
+import { useSpeechPlayback } from './useSpeechPlayback';
+import { spokenText } from '@/utils/spokenText';
+
+type History = Array<{ role: 'user' | 'assistant'; content: string }>;
+
+export interface DialogueSnapshot {
+  humanId: string;
+  messages: ChatMessage[];
+  draft: string;
+  history: History;
+  resources: ResourceItem[];
+  idleSince: number;
+}
 
 interface UseDigitalHumanDialogueOptions {
   digitalHuman: DigitalHumanConfig | null;
   volume: number;
-  /** 语音包 id（Edge TTS）；默认 zh-CN-XiaoxiaoNeural */
   ttsVoice?: string;
   disabled?: boolean;
+  memory?: RefObject<DialogueSnapshot | null>;
   onVoiceCommand?: (cmd: ParsedVoiceCommand, recentResources: ResourceItem[]) => void;
 }
 
 const LISTENING_TIMEOUT_SEC = 30;
-const THINKING_TIMEOUT_SEC = 60;
 const IDLE_END_SESSION_MS = 3 * 60 * 1000;
 const MAX_MESSAGES = 100;
 
@@ -25,33 +36,26 @@ export function useDigitalHumanDialogue({
   volume,
   ttsVoice = 'zh-CN-XiaoxiaoNeural',
   disabled = false,
+  memory,
   onVoiceCommand,
 }: UseDigitalHumanDialogueOptions) {
-  const [mode, setMode] = useState<DialogueMode>('dialogue');
   const [state, setState] = useState<DialogueState>('idle');
-  const [chatOpen, setChatOpen] = useState(false);
+  const [mode, setMode] = useState<DialogueMode>('dialogue');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [subtitleText, setSubtitleText] = useState('');
-  const [isSpeaking, setIsSpeaking] = useState(false);
-  const [speechCue, setSpeechCue] = useState<SpeechCue | null>(null);
   const [listeningLeftSec, setListeningLeftSec] = useState(LISTENING_TIMEOUT_SEC);
-  const [lastMatchedResources, setLastMatchedResources] = useState<ResourceItem[]>([]);
-
-  const stateRef = useRef<DialogueState>('idle');
-  const modeRef = useRef<DialogueMode>('dialogue');
-  const llmContextRef = useRef<Array<{ role: 'user' | 'assistant'; content: string }>>([]);
-  const listenTimerRef = useRef<number | null>(null);
-  const thinkTimerRef = useRef<number | null>(null);
-  const idleExpireTimerRef = useRef<number | null>(null);
-  const ttsAbortRef = useRef(false);
-  const ttsAbortControllerRef = useRef<AbortController | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioUrlRef = useRef<string | null>(null);
-  const audioCleanupRef = useRef<(() => void) | null>(null);
-  const speechSeqRef = useRef(0);
-
-  stateRef.current = state;
-  modeRef.current = mode;
+  const [draft, setDraft] = useState('');
+  const context = useRef<History>([]);
+  const idleSince = useRef(0);
+  const resources = useRef<ResourceItem[]>([]);
+  const turn = useRef<AbortController | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const playback = useSpeechPlayback({
+    voice: ttsVoice,
+    volume: Math.max(0, Math.min(1, volume / 100)),
+    rate: digitalHuman?.speechRate ?? 1,
+    pitch: digitalHuman?.pitch ?? 1,
+  });
+  const { speakText, stopSpeech } = playback;
 
   const appendMessage = useCallback((msg: Omit<ChatMessage, 'id' | 'timestamp'>) => {
     const entry: ChatMessage = {
@@ -62,441 +66,236 @@ export function useDigitalHumanDialogue({
     setMessages((prev) => [...prev, entry].slice(-MAX_MESSAGES));
   }, []);
 
-  const stopSpeech = useCallback(() => {
-    ttsAbortRef.current = true;
-    ttsAbortControllerRef.current?.abort();
-    ttsAbortControllerRef.current = null;
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.src = '';
-      audioRef.current = null;
+  // 每次状态切换都撤销上一轮的请求、计时和播报。旧回调只认自己捕获的 signal。
+  const cancelTurn = useCallback(() => {
+    turn.current?.abort();
+    turn.current = null;
+    window.clearTimeout(timer.current);
+    stopSpeech();
+  }, [stopSpeech]);
+
+  const beginTurn = useCallback((next: DialogueState, nextMode: DialogueMode = 'dialogue') => {
+    cancelTurn();
+    const controller = new AbortController();
+    turn.current = controller;
+    idleSince.current = next === 'idle' ? Date.now() : 0;
+    setMode(nextMode);
+    setState(next);
+    return controller.signal;
+  }, [cancelTurn]);
+
+  const endContext = useCallback(() => {
+    resources.current = [];
+    if (context.current.length) {
+      context.current = [];
+      appendMessage({ role: 'system', content: '当前对话已结束' });
     }
-    audioCleanupRef.current?.();
-    audioCleanupRef.current = null;
-    if (audioUrlRef.current) {
-      URL.revokeObjectURL(audioUrlRef.current);
-      audioUrlRef.current = null;
-    }
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    setSpeechCue(null);
-    setIsSpeaking(false);
-  }, []);
+  }, [appendMessage]);
 
-  const clearTimers = useCallback(() => {
-    if (listenTimerRef.current) {
-      window.clearInterval(listenTimerRef.current);
-      listenTimerRef.current = null;
-    }
-    if (thinkTimerRef.current) {
-      window.clearTimeout(thinkTimerRef.current);
-      thinkTimerRef.current = null;
-    }
-  }, []);
-
-  const enterIdle = useCallback(
-    (keepChatOpen = true) => {
-      clearTimers();
-      stopSpeech();
-      setMode('dialogue');
-      setState('idle');
-      if (!keepChatOpen) setChatOpen(false);
-
-      if (idleExpireTimerRef.current) window.clearTimeout(idleExpireTimerRef.current);
-      idleExpireTimerRef.current = window.setTimeout(() => {
-        if (stateRef.current === 'idle' && llmContextRef.current.length > 0) {
-          llmContextRef.current = [];
-          appendMessage({ role: 'system', content: '当前对话已结束' });
-        }
-      }, IDLE_END_SESSION_MS);
-    },
-    [appendMessage, clearTimers, stopSpeech],
-  );
-
-  const speakSegments = useCallback(
-    async (text: string, onAllDone?: () => void, drive?: DriveSignals) => {
-      if (!digitalHuman) {
-        onAllDone?.();
-        return;
-      }
-      ttsAbortRef.current = false;
-      ttsAbortControllerRef.current?.abort();
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
-      audioCleanupRef.current?.();
-      audioCleanupRef.current = null;
-      if (audioUrlRef.current) {
-        URL.revokeObjectURL(audioUrlRef.current);
-        audioUrlRef.current = null;
-      }
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      const controller = new AbortController();
-      ttsAbortControllerRef.current = controller;
-      const speakStart = performance.now();
-      const segments = segmentTextForTts(text);
-      setSubtitleText(text);
-
-      if (segments.length === 0) {
-        setIsSpeaking(true);
-        speechSeqRef.current += 1;
-        setSpeechCue({
-          text,
-          startedAt: performance.now(),
-          rate: digitalHuman.speechRate ?? 1,
-          seq: speechSeqRef.current,
-          visemes: drive?.visemes,
-          driveOffsetMs: performance.now() - speakStart,
-          emotion: drive?.emotion,
-          action: drive?.action,
-        });
-        const waitMs = Math.min(4000, Math.max(1200, text.length * 90));
-        window.setTimeout(() => {
-          if (!ttsAbortRef.current) {
-            setSpeechCue(null);
-            setIsSpeaking(false);
-            onAllDone?.();
-          }
-        }, waitMs);
-        return;
-      }
-
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      setIsSpeaking(true);
-
-      for (const seg of segments) {
-        if (ttsAbortRef.current || controller.signal.aborted) break;
-        let playedByEdge = false;
-        try {
-          const blob = await clientRuntimeApi.synthesizeSpeech({
-            text: seg,
-            voice: ttsVoice,
-            rate: digitalHuman.speechRate ?? 1,
-            signal: controller.signal,
-          });
-          if (ttsAbortRef.current || controller.signal.aborted) break;
-          const url = URL.createObjectURL(blob);
-          audioUrlRef.current = url;
-          const audio = new Audio(url);
-          audio.volume = Math.max(0, Math.min(1, volume / 100));
-          audioRef.current = audio;
-          await new Promise<void>((resolve) => {
-            const cleanup = () => {
-              if (audioCleanupRef.current === cleanup) audioCleanupRef.current = null;
-              if (audioUrlRef.current === url) {
-                URL.revokeObjectURL(url);
-                audioUrlRef.current = null;
-              }
-              if (audioRef.current === audio) audioRef.current = null;
-              resolve();
-            };
-            audioCleanupRef.current = cleanup;
-            audio.onended = cleanup;
-            audio.onerror = cleanup;
-            void audio.play().then(() => {
-              if (ttsAbortRef.current || controller.signal.aborted) {
-                audio.pause();
-                cleanup();
-                return;
-              }
-              speechSeqRef.current += 1;
-              setSpeechCue({
-                text: seg,
-                startedAt: performance.now(),
-                rate: digitalHuman.speechRate ?? 1,
-                seq: speechSeqRef.current,
-                visemes: drive?.visemes,
-                driveOffsetMs: performance.now() - speakStart,
-                emotion: drive?.emotion,
-                action: drive?.action,
-              });
-            }).catch(cleanup);
-          });
-          playedByEdge = true;
-        } catch {
-          // Edge TTS 暂时不可用时回退到浏览器本地语音，保证对话不中断。
-          if (ttsAbortRef.current || controller.signal.aborted) break;
-        }
-        if (playedByEdge) continue;
-        if ('speechSynthesis' in window) {
-          await new Promise<void>((resolve) => {
-            speechSeqRef.current += 1;
-            setSpeechCue({
-              text: seg,
-              startedAt: performance.now(),
-              rate: digitalHuman.speechRate ?? 1,
-              seq: speechSeqRef.current,
-              visemes: drive?.visemes,
-              driveOffsetMs: performance.now() - speakStart,
-              emotion: drive?.emotion,
-              action: drive?.action,
-            });
-            const utter = new SpeechSynthesisUtterance(seg);
-            utter.lang = 'zh-CN';
-            utter.rate = digitalHuman.speechRate ?? 1.0;
-            utter.pitch = digitalHuman.pitch ?? 1.0;
-            utter.volume = Math.max(0, Math.min(1, volume / 100));
-            utter.onend = () => resolve();
-            utter.onerror = () => resolve();
-            window.speechSynthesis.speak(utter);
-          });
-        } else {
-          // 无浏览器语音且 Edge TTS 失败：按文本长度估算口型时长，避免对话流程卡住。
-          speechSeqRef.current += 1;
-          setSpeechCue({
-            text: seg,
-            startedAt: performance.now(),
-            rate: digitalHuman.speechRate ?? 1,
-            seq: speechSeqRef.current,
-            visemes: drive?.visemes,
-            driveOffsetMs: performance.now() - speakStart,
-            emotion: drive?.emotion,
-            action: drive?.action,
-          });
-          await new Promise<void>((resolve) => window.setTimeout(resolve, Math.min(4000, Math.max(800, seg.length * 90))));
-        }
-      }
-
-      if (!ttsAbortRef.current) {
-        ttsAbortControllerRef.current = null;
-        setSpeechCue(null);
-        setIsSpeaking(false);
-        onAllDone?.();
-      }
-    },
-    [digitalHuman, volume, ttsVoice],
-  );
+  const enterIdle = useCallback((since = Date.now()) => {
+    const signal = beginTurn('idle');
+    idleSince.current = since;
+    timer.current = window.setTimeout(() => {
+      if (!signal.aborted) endContext();
+    }, Math.max(0, since + IDLE_END_SESSION_MS - Date.now()));
+  }, [beginTurn, endContext]);
 
   const enterListening = useCallback(() => {
-    if (idleExpireTimerRef.current) {
-      window.clearTimeout(idleExpireTimerRef.current);
-      idleExpireTimerRef.current = null;
+    const signal = beginTurn('listening');
+    const deadline = Date.now() + LISTENING_TIMEOUT_SEC * 1000;
+    function tick() {
+      if (signal.aborted) return;
+      const remaining = Math.ceil((deadline - Date.now()) / 1000);
+      if (remaining <= 0) {
+        enterIdle();
+        return;
+      }
+      setListeningLeftSec(remaining);
+      timer.current = window.setTimeout(tick, 1000);
     }
-    clearTimers();
-    setMode('dialogue');
-    setState('listening');
-    setListeningLeftSec(LISTENING_TIMEOUT_SEC);
-
-    listenTimerRef.current = window.setInterval(() => {
-      setListeningLeftSec((prev) => {
-        if (prev <= 1) {
-          enterIdle(true);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-  }, [clearTimers, enterIdle]);
+    tick();
+  }, [beginTurn, enterIdle]);
 
   const wakeUp = useCallback(() => {
     if (disabled || !digitalHuman) return;
-    setChatOpen(true);
-    setState('greeting');
-    const greetings = digitalHuman.greetings.length ? digitalHuman.greetings : ['您好，请问有什么可以帮到您。'];
-    const picked = greetings[Math.floor(Math.random() * greetings.length)];
-    appendMessage({ role: 'assistant', content: picked });
     enterListening();
-    void speakSegments(picked);
-  }, [appendMessage, digitalHuman, disabled, enterListening, speakSegments]);
+    const { greetings } = digitalHuman;
+    const picked = greetings[Math.floor(Math.random() * greetings.length)] || '您好，请问有什么可以帮到您。';
+    appendMessage({ role: 'assistant', content: picked });
+    void speakText(picked);
+  }, [appendMessage, digitalHuman, disabled, enterListening, speakText]);
 
   const startLectureMode = useCallback(() => {
-    if (!digitalHuman || !digitalHuman.lectureMode.enabled) return;
-    clearTimers();
-    stopSpeech();
-    // 4.4 第7条(3)：进入讲解模式，直接结束对话（清除上下文），保留聊天记录
-    if (llmContextRef.current.length > 0) {
-      llmContextRef.current = [];
-      appendMessage({ role: 'system', content: '当前对话已结束' });
+    if (disabled || !digitalHuman?.lectureMode.enabled || state !== 'listening') return;
+    const signal = beginTurn('replying', 'lecture');
+    endContext();
+    const content = digitalHuman.lectureMode.content.trim() || '欢迎来到自动讲解模式。';
+    appendMessage({ role: 'assistant', content: `【讲解模式】${content}` });
+
+    async function playLecture() {
+      if (signal.aborted) return;
+      const result = await speakText(content);
+      if (signal.aborted) return;
+      if (result === 'played') {
+        timer.current = window.setTimeout(playLecture, 1500);
+      } else {
+        // 只有字幕时显示一遍，避免无声地循环重试。
+        enterListening();
+      }
     }
-    setMode('lecture');
-    setState('replying');
-    setChatOpen(true);
-
-    const lectureContent = digitalHuman.lectureMode.content || '欢迎来到自动讲解模式。';
-    appendMessage({ role: 'assistant', content: `【讲解模式】${lectureContent}` });
-
-    const runLoop = () => {
-      if (modeRef.current !== 'lecture') return;
-      void speakSegments(lectureContent, () => {
-        if (modeRef.current === 'lecture') {
-          window.setTimeout(runLoop, 1500);
-        }
-      });
-    };
-    runLoop();
-  }, [appendMessage, clearTimers, digitalHuman, speakSegments, stopSpeech]);
+    void playLecture();
+  }, [appendMessage, beginTurn, digitalHuman, disabled, endContext, enterListening, speakText, state]);
 
   const interrupt = useCallback(() => {
-    stopSpeech();
-    if (modeRef.current === 'lecture') {
-      setMode('dialogue');
-      enterListening();
+    if (state === 'listening' || state === 'idle') enterIdle();
+    else enterListening();
+  }, [enterIdle, enterListening, state]);
+
+  const replay = useCallback(async (message: ChatMessage) => {
+    if (disabled || !message.answerSource || mode !== 'dialogue' || state === 'thinking') return;
+    const signal = beginTurn('replying');
+    await speakText(spokenText(message.content));
+    if (!signal.aborted) enterListening();
+  }, [beginTurn, disabled, enterListening, mode, speakText, state]);
+
+  const handleUserInput = useCallback(async (rawText: string, source?: 'draft' | 'retry') => {
+    const text = rawText.trim();
+    if (!text || disabled || !digitalHuman) return;
+    const acceptDraft = () => { if (source === 'draft') setDraft(''); };
+
+    // 识别器可能在完整指令末尾补上中文标点，发给问答服务的原文保持不变。
+    const instruction = text.replace(/[。！？!?，,、.]+$/u, '').trim();
+    const command = parseVoiceCommand(instruction);
+    if (command) {
+      acceptDraft();
+      appendMessage({ role: 'user', content: text });
+      onVoiceCommand?.(command, resources.current);
       return;
     }
-    if (stateRef.current === 'listening') {
-      enterIdle(true);
-    } else if (stateRef.current === 'thinking' || stateRef.current === 'replying') {
-      enterListening();
-    }
-  }, [enterIdle, enterListening, stopSpeech]);
-
-  const handleUserInput = useCallback(
-    async (rawText: string) => {
-      const text = rawText.trim();
-      if (!text || disabled || !digitalHuman) return;
-
-      const wakeWords = digitalHuman.wakeWords.map((w) => w.word).filter(Boolean);
-      const interruptWords = digitalHuman.interruptWords.map((w) => w.word).filter(Boolean);
-      const lectureTriggers = digitalHuman.lectureMode.triggerWords.map((w) => w.word).filter(Boolean);
-      const lectureCloses = digitalHuman.lectureMode.closeWords.map((w) => w.word).filter(Boolean);
-
-      // 1. 优先检查语音指令（打开模块/打开文件/关闭/音量调节）
-      const parsedCmd = parseVoiceCommand(text);
-      if (parsedCmd) {
-        appendMessage({ role: 'user', content: text });
-        onVoiceCommand?.(parsedCmd, lastMatchedResources);
-        return;
-      }
-
-      // 2. 讲解模式下仅识别关闭词
-      if (modeRef.current === 'lecture') {
-        if (lectureCloses.some((w) => text === w || text.includes(w))) {
-          appendMessage({ role: 'user', content: text });
-          interrupt();
-        }
-        return;
-      }
-
-      // 3. 待机状态优先匹配唤醒词（4.3.1.2(3)：若与触发词重复/相近，优先执行唤醒）
-      if (stateRef.current === 'idle') {
-        if (wakeWords.some((w) => text.includes(w))) {
-          wakeUp();
-        }
-        return;
-      }
-
-      // 4. 聆听/思考/回复状态匹配打断词
-      if (interruptWords.some((w) => text === w || text.includes(w))) {
+    const matches = (words: { word: string }[]) => words.some(({ word }) => word && text.includes(word));
+    if (mode === 'lecture') {
+      if (matches(digitalHuman.lectureMode.closeWords) || matches(digitalHuman.interruptWords)) {
+        acceptDraft();
         appendMessage({ role: 'user', content: text });
         interrupt();
-        return;
       }
-
-      // 5. 仅在聆听状态下，且本轮内容完全匹配触发词时进入讲解模式（4.3.1.2(1)(2)）
-      if (
-        stateRef.current === 'listening' &&
-        digitalHuman.lectureMode.enabled &&
-        lectureTriggers.some((w) => text === w)
-      ) {
-        appendMessage({ role: 'user', content: text });
-        startLectureMode();
-        return;
-      }
-
-      // 6. 正常提问（处于聆听状态，或通过聊天框直接提问时自动切入思考）
-      clearTimers();
-      setChatOpen(true);
-      setState('thinking');
-      appendMessage({ role: 'user', content: text });
-
-      let timedOut = false;
-      thinkTimerRef.current = window.setTimeout(() => {
-        timedOut = true;
-        appendMessage({ role: 'error', content: mapApiErrorMessage(-1) });
-        enterListening();
-      }, THINKING_TIMEOUT_SEC * 1000);
-
-      try {
-        const res = await clientRuntimeApi.sendDialogueMessage({
-          question: text,
-          digitalHuman,
-          history: llmContextRef.current,
-        });
-        if (timedOut || stateRef.current !== 'thinking') return;
-        if (thinkTimerRef.current) {
-          window.clearTimeout(thinkTimerRef.current);
-          thinkTimerRef.current = null;
-        }
-
-        llmContextRef.current = [
-          ...llmContextRef.current,
-          { role: 'user' as const, content: text },
-          { role: 'assistant' as const, content: res.replyText },
-        ].slice(-6); // 最长保持3轮对话（6条消息）
-
-        setLastMatchedResources(res.matchedResources);
-        setState('replying');
-        appendMessage({
-          role: 'assistant',
-          content: res.replyText,
-          matchedResources: res.matchedResources,
-        });
-
-        await speakSegments(res.replyText, () => {
-          if (stateRef.current === 'replying' && modeRef.current === 'dialogue') {
-            enterListening();
-          }
-        }, res.drive);
-      } catch (err) {
-        if (timedOut) return;
-        if (thinkTimerRef.current) {
-          window.clearTimeout(thinkTimerRef.current);
-          thinkTimerRef.current = null;
-        }
-        const code = err instanceof ApiRequestError ? err.code : -1;
-        appendMessage({ role: 'error', content: mapApiErrorMessage(code) });
-        enterListening();
-      }
-    },
-    [
-      appendMessage,
-      clearTimers,
-      digitalHuman,
-      disabled,
-      enterListening,
-      interrupt,
-      lastMatchedResources,
-      onVoiceCommand,
-      speakSegments,
-      startLectureMode,
-      wakeUp,
-    ],
-  );
-
-  // 切换到资源展示模块时强制结束数字人对话（4.3.2）
-  useEffect(() => {
-    if (disabled) {
-      enterIdle(false);
+      return;
     }
-  }, [disabled, enterIdle]);
+    if (state === 'idle' && source !== 'retry') {
+      if (matches(digitalHuman.wakeWords) || (!digitalHuman.wakeWords.length && text === '你好小珀')) {
+        acceptDraft();
+        wakeUp();
+      }
+      else appendMessage({ role: 'system', content: '请先点击“唤醒对话”，再输入问题。' });
+      return;
+    }
+    acceptDraft();
+    if (matches(digitalHuman.interruptWords)) {
+      appendMessage({ role: 'user', content: text });
+      interrupt();
+      return;
+    }
+    if (state === 'listening' && digitalHuman.lectureMode.enabled &&
+        digitalHuman.lectureMode.triggerWords.some(({ word }) => word && (text === word || instruction === word))) {
+      if (matches(digitalHuman.wakeWords)) {
+        wakeUp();
+        return;
+      }
+      appendMessage({ role: 'user', content: text });
+      startLectureMode();
+      return;
+    }
+
+    const signal = beginTurn('thinking');
+    if (source === 'retry') {
+      // 重试延续上一条提问，避免重复气泡和已经失效的重试按钮。
+      setMessages((prev) => prev.at(-1)?.retryQuestion === text ? prev.slice(0, -1) : prev);
+    } else {
+      appendMessage({ role: 'user', content: text });
+    }
+    const timeout = () => {
+      if (signal.aborted) return;
+      appendMessage({ role: 'error', content: '等待回答超时', retryQuestion: text });
+      enterListening();
+    };
+    timer.current = window.setTimeout(timeout, CHAT_TIMEOUT_MS);
+    try {
+      const reply = await clientRuntimeApi.sendDialogueMessage({
+        question: text, digitalHuman, history: context.current, signal,
+      });
+      if (signal.aborted) return;
+      window.clearTimeout(timer.current);
+      if (!reply.replyText?.trim()) throw new Error('empty reply');
+      context.current = [
+        ...context.current,
+        { role: 'user' as const, content: text },
+        { role: 'assistant' as const, content: reply.replyText },
+      ].slice(-6);
+      resources.current = reply.matchedResources ?? [];
+      setState('replying');
+      appendMessage({
+        role: 'assistant', content: reply.replyText, answerSource: reply.source,
+        matchedResources: resources.current, teacherName: reply.teacherName,
+      });
+      const speech = spokenText(reply.replyText);
+      await speakText(speech, speech === reply.replyText ? reply.drive : undefined);
+    } catch (error) {
+      if (signal.aborted) return;
+      const reason = error instanceof ApiRequestError ? error.message : '未能获取有效回答';
+      appendMessage({ role: 'error', content: reason, retryQuestion: text });
+    }
+    if (!signal.aborted) enterListening();
+  }, [
+    appendMessage, beginTurn, digitalHuman, disabled, enterListening, interrupt,
+    mode, onVoiceCommand, speakText, startLectureMode, state, wakeUp,
+  ]);
+
+  const clearChat = useCallback(() => {
+    beginTurn('idle');
+    context.current = [];
+    resources.current = [];
+    setMessages([]);
+    setDraft('');
+    if (memory) memory.current = null;
+  }, [beginTurn, memory]);
+
+  // 只在同一次登录的路由内留存一份会话，离开舞台即停止录音、请求和播报。
+  const humanId = digitalHuman?.id;
+  const [restoredId, setRestoredId] = useState<string>();
+  useLayoutEffect(() => {
+    if (!humanId) return;
+    setRestoredId(humanId);
+    const saved = memory?.current;
+    if (saved && saved.humanId === humanId) {
+      context.current = saved.history;
+      resources.current = saved.resources;
+      setMessages(saved.messages);
+      setDraft(saved.draft);
+      enterIdle(saved.idleSince);
+    } else {
+      clearChat();
+    }
+    return cancelTurn;
+  }, [humanId, memory, enterIdle, clearChat, cancelTurn]);
+
+  useLayoutEffect(() => {
+    if (!memory || !humanId || restoredId !== humanId) return;
+    return () => {
+      memory.current = {
+        humanId, messages, draft, history: context.current, resources: resources.current,
+        idleSince: idleSince.current || Date.now(),
+      };
+    };
+  }, [memory, humanId, restoredId, messages, draft]);
 
   useEffect(() => {
-    return () => {
-      clearTimers();
-      stopSpeech();
-      if (idleExpireTimerRef.current) window.clearTimeout(idleExpireTimerRef.current);
-    };
-  }, [clearTimers, stopSpeech]);
+    // 返回对话时保留离开时启动的 3 分钟待机计时，下一次唤醒才清除它。
+    if (disabled) enterIdle();
+    else stopSpeech();
+  }, [disabled, enterIdle, stopSpeech]);
 
   return {
-    mode,
-    state,
-    chatOpen,
-    setChatOpen,
-    messages,
-    subtitleText,
-    isSpeaking,
-    speechCue,
-    listeningLeftSec,
-    lastMatchedResources,
-    wakeUp,
-    interrupt,
-    startLectureMode,
-    handleUserInput,
-    enterListening,
-    stopSpeech,
-    speakText: (text: string) => speakSegments(text),
+    mode, state, messages, draft, setDraft, clearChat, listeningLeftSec, wakeUp, interrupt,
+    startLectureMode, handleUserInput, replay, ...playback,
   };
 }

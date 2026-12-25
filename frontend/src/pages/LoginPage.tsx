@@ -1,12 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Navigate } from 'react-router-dom';
 import { Checkbox, Form, Input, Segmented, message } from 'antd';
 import {
   ArrowRightOutlined, ControlOutlined, DesktopOutlined, LoadingOutlined,
   LockOutlined, SafetyCertificateOutlined, UserOutlined,
 } from '@ant-design/icons';
 import { useAuth } from '@/contexts/AuthContext';
-import { loadClientCredential } from '@/utils/storage';
+import { USE_MOCK } from '@/api/http';
 import amberMark from '@/assets/amber-mark.svg';
 import '@/styles/login.css';
 
@@ -18,30 +18,18 @@ interface LoginFormValues {
 
 /** 客户端和管理端共用登录入口。 */
 export const LoginPage: React.FC = () => {
-  const navigate = useNavigate();
-  const { login, isAuthenticated } = useAuth();
+  const { login, session } = useAuth();
   const [terminal, setTerminal] = useState<'client' | 'admin'>('client');
   const [loading, setLoading] = useState(false);
   const [form] = Form.useForm<LoginFormValues>();
   const [msgApi, contextHolder] = message.useMessage();
 
-  useEffect(() => {
-    const savedClient = loadClientCredential();
-    if (isAuthenticated && savedClient) {
-      navigate('/client/loading', { replace: true });
-    }
-  }, [isAuthenticated, navigate]);
+  if (session) return <Navigate to={session.terminal === 'admin' ? '/admin' : '/client/loading'} replace />;
 
   const onFinish = async (values: LoginFormValues) => {
     setLoading(true);
     try {
       await login({ ...values, terminal });
-      msgApi.success('登录成功');
-      if (terminal === 'client') {
-        navigate('/client/loading', { replace: true });
-      } else {
-        navigate('/admin', { replace: true });
-      }
     } catch (err) {
       msgApi.error(err instanceof Error ? err.message : '登录失败');
     } finally {
@@ -49,9 +37,9 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const fillDemo = (account: string, password: string, target: 'client' | 'admin') => {
+  const fillDemo = (account: string, target: 'client' | 'admin') => {
     setTerminal(target);
-    form.setFieldsValue({ account, password, remember30Days: true });
+    form.setFieldsValue({ account, password: '123456' });
   };
 
   return (
@@ -92,7 +80,7 @@ export const LoginPage: React.FC = () => {
             form={form}
             layout="vertical"
             requiredMark={false}
-            initialValues={{ account: 'admin', password: '123456', remember30Days: true }}
+            initialValues={USE_MOCK ? { account: 'admin', password: '123456', remember30Days: false } : { remember30Days: false }}
             onFinish={onFinish}
           >
             <Form.Item name="account" label="账号" rules={[{ required: true, message: '请输入账号' }]}>
@@ -102,27 +90,29 @@ export const LoginPage: React.FC = () => {
               <Input.Password size="large" prefix={<LockOutlined />} placeholder="请输入密码" autoComplete="current-password" />
             </Form.Item>
             <Form.Item className="amber-remember" name="remember30Days" valuePropName="checked">
-              <Checkbox>{terminal === 'client' ? '记住账号与密码，下次自动登录' : '30 天内免登录'}</Checkbox>
+              <Checkbox>在此设备上保持登录 30 天</Checkbox>
             </Form.Item>
             <button className="amber-submit" type="submit" disabled={loading}>
               {loading ? <>正在登录 <LoadingOutlined aria-hidden="true" /></> : <>登录 <ArrowRightOutlined aria-hidden="true" /></>}
             </button>
           </Form>
 
-          <div className="amber-demo">
-            <p>快速填充演示账号</p>
-            <div>
-              <button type="button" onClick={() => fillDemo('teacher01', '123456', 'client')}>
-                <DesktopOutlined aria-hidden="true" />3D 客户端
-              </button>
-              <button type="button" onClick={() => fillDemo('teacher01', '123456', 'admin')}>
-                <UserOutlined aria-hidden="true" />用户工作台
-              </button>
-              <button type="button" onClick={() => fillDemo('admin', '123456', 'admin')}>
-                <SafetyCertificateOutlined aria-hidden="true" />管理员
-              </button>
+          {USE_MOCK && (
+            <div className="amber-demo">
+              <p>快速填充演示账号</p>
+              <div>
+                <button type="button" onClick={() => fillDemo('teacher01', 'client')}>
+                  <DesktopOutlined aria-hidden="true" />3D 客户端
+                </button>
+                <button type="button" onClick={() => fillDemo('teacher01', 'admin')}>
+                  <UserOutlined aria-hidden="true" />用户工作台
+                </button>
+                <button type="button" onClick={() => fillDemo('admin', 'admin')}>
+                  <SafetyCertificateOutlined aria-hidden="true" />管理员
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
     </main>

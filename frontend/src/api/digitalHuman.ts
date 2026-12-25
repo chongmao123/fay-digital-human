@@ -1,11 +1,17 @@
 import { http, USE_MOCK } from './http';
 import { mockDigitalHumans } from './mockData';
 import type { DigitalHumanConfig, EnableStatus } from '@/types/digitalHuman';
+import type { UserAccount } from '@/types/auth';
+import { canEditItem, visibleItems } from '@/utils/ownership';
+
+export function canManageHuman(user: UserAccount | null | undefined, human: DigitalHumanConfig) {
+  return !!user && (user.role === 'admin' || user.permissions.includes('digital_human')) && canEditItem(user, human);
+}
 
 export const digitalHumanApi = {
   async list(): Promise<DigitalHumanConfig[]> {
-    if (USE_MOCK) return [...mockDigitalHumans];
-    return http.get('/digital-humans');
+    const items = USE_MOCK ? mockDigitalHumans : await http.get<unknown, DigitalHumanConfig[]>('/digital-humans');
+    return visibleItems(items);
   },
 
   async create(payload: Omit<DigitalHumanConfig, 'id' | 'createdAt' | 'status'>): Promise<DigitalHumanConfig> {

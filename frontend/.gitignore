@@ -11,6 +11,8 @@ coverage/
 # 本机验证缓存与截图
 .npm-cache/
 .oil-ui-shots/
+/test-results/
+/playwright-report/
 
 # 环境变量与密钥
 .env
