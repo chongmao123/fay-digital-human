@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { createAmberGuide } from './amberGuide';
 import { portraitView, preparePortrait, type StageFraming } from './stagePortrait';
+import { loadAvaturnAvatar, type AvaturnAvatar } from './avaturnRig';
+import { RocketboxRetarget } from './avaturnRetarget';
 import {
   AvatarAnimator,
   clipSetUrl,
@@ -68,8 +70,10 @@ function resolveRolePalette(avatarRole?: string) {
   return key ? ROLE_PALETTE[key] : ROLE_PALETTE['教育讲师'];
 }
 
-// Microsoft Rocketbox（MIT）经 rocketbox-threejs 转换的免费写实数字人：
-// 80 根 Biped 骨骼（含面部骨）+ 67 个 ARKit/viseme 表情形变 + 25 段共享动作。
+// 当前试验模型：外观用 Avaturn 示例形象（TalkingHead 示例，仅非商用），动作保留 Rocketbox
+// 的 25 段共享动作库（MIT 可商用）。AVATAR_MODE = 'rocketbox' 时回退为纯 Rocketbox 外观 + 动作。
+const AVATAR_MODE: 'rocketbox' | 'avaturn' = 'avaturn';
+const AVATURN_MODEL_URL = '/avatars/avaturn/avatar.glb';
 const AVATAR_BASE_URL = '/avatars/rocketbox/';
 const AVATAR_ID = 'Business_Female_03';
 const AVATAR_LOD = 'mid';
@@ -226,6 +230,8 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
     let avatar: Avatar | null = null;
     let animator: AvatarAnimator | null = null;
     let clipSet: ClipSet | null = null;
+    let avaturn: AvaturnAvatar | null = null;
+    let retarget: RocketboxRetarget | null = null;
     let currentClipName = 'idle';
     let waveCueSeq = -1;
     let waveStartedAt = 0;
@@ -266,6 +272,9 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       if (disposed) return;
       animator?.dispose();
       animator = null;
+      avaturn?.dispose();
+      avaturn = null;
+      retarget = null;
       avatar?.scene.removeFromParent();
       avatar?.dispose();
       avatar = null;
@@ -289,9 +298,22 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       // 等待动作库时若页面卸载，清理函数已释放 avatar。
       if (disposed || loadExpired) return;
       clipSet = loadedClips;
-      preparePortrait(loadedAvatar.scene);
-      characterRoot.add(loadedAvatar.scene);
       animator = new AvatarAnimator(loadedAvatar, { fade: 0.4 });
+      let appearance: THREE.Object3D = loadedAvatar.scene;
+      if (AVATAR_MODE === 'avaturn') {
+        const loadedAppearance = await loadAvaturnAvatar(AVATURN_MODEL_URL);
+        if (disposed || loadExpired) {
+          loadedAppearance.dispose();
+          animator.dispose();
+          return;
+        }
+        avaturn = loadedAppearance;
+        retarget = new RocketboxRetarget(loadedAvatar.scene, loadedAppearance.scene);
+        appearance = loadedAppearance.scene;
+      } else {
+        preparePortrait(loadedAvatar.scene);
+      }
+      characterRoot.add(appearance);
       playClip('idle');
 
       proceduralParts.forEach((part) => {
@@ -300,7 +322,7 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       modelReady = true;
       // 固定站姿基准，挥手或呼吸时不重复计算包围盒。
       characterRoot.updateMatrixWorld(true);
-      const modelBox = new THREE.Box3().setFromObject(loadedAvatar.scene);
+      const modelBox = new THREE.Box3().setFromObject(appearance);
       height = modelBox.max.y - modelBox.min.y;
       feet = modelBox.min.y;
       const center = modelBox.getCenter(new THREE.Vector3());
@@ -553,7 +575,59 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
         nextBlinkTime = now + 2000 + Math.random() * 2000;
       }
 
-      if (modelReady && avatar) {
+      if (modelReady && avaturn) {
+        // ---------- Avaturn 外观：morph 表情 + Rocketbox 动作重定向 ----------
+        const open = THREE.MathUtils.clamp(pose.open, 0, 1);
+        const round = THREE.MathUtils.clamp(pose.round, 0, 1);
+        avaturn.setMorph('jawOpen', open * 0.55);
+        avaturn.setMorph('mouthOpen', open * 0.3);
+        avaturn.setMorph('mouthFunnel', round * open * 0.5);
+        avaturn.setMorph('mouthPucker', round * open * 0.35);
+        const smile = THREE.MathUtils.clamp(pose.smile, 0, 1);
+        avaturn.setMorph('mouthSmileLeft', smile * 0.75);
+        avaturn.setMorph('mouthSmileRight', smile * 0.75);
+        avaturn.setMorph('mouthSmile', smile * 0.55);
+        const blink = now < blinkEndTime ? 1 : 0;
+        pose.lid = damp(pose.lid, blink, now < blinkEndTime ? 32 : 16, dt);
+        const lid = THREE.MathUtils.clamp(pose.lid, 0, 1);
+        avaturn.setMorph('eyeBlinkLeft', lid);
+        avaturn.setMorph('eyeBlinkRight', lid);
+        avaturn.setMorph('eyesClosed', lid);
+        const gazeY = THREE.MathUtils.clamp(pose.gazeY, 0, 1);
+        avaturn.setMorph('eyeLookUpLeft', gazeY);
+        avaturn.setMorph('eyeLookUpRight', gazeY);
+        avaturn.setMorph('eyesLookUp', gazeY * 0.7);
+        // 先让 Rocketbox 骨架播放动作，再把骨骼结果重定向到 Avaturn 骨架。
+        if (animator) {
+          let desiredClip = 'idle';
+          if (curState === 'greeting') {
+            if (cue) waveCueSeq = cue.seq;
+            desiredClip = 'wave';
+          } else if (curState === 'listening') {
+            if (speaking && cue && cue.seq !== waveCueSeq && currentClipName !== 'wave') {
+              waveCueSeq = cue.seq;
+              playClip('wave', true);
+            }
+            const waveDone = currentClipName === 'wave' && now - waveStartedAt > 5200;
+            desiredClip = waveDone ? 'listen' : currentClipName === 'wave' ? 'wave' : 'listen';
+          } else if (curState === 'thinking') {
+            desiredClip = 'idle_look_around';
+          } else if (curState === 'replying' || curState === 'explaining') {
+            desiredClip = speaking ? 'talk' : 'idle';
+          }
+          if (driveAction?.behavior === 'wave' || driveAction?.behavior === 'invite') {
+            desiredClip = 'wave';
+          } else if (driveAction?.behavior === 'nod' || driveAction?.behavior === 'thanks') {
+            desiredClip = 'talk';
+          }
+          if (desiredClip !== currentClipName) {
+            playClip(desiredClip, desiredClip === 'wave');
+          } else if (desiredClip === 'wave' && animator.current?.paused) {
+            playClip('idle');
+          }
+          retarget?.update();
+        }
+      } else if (modelReady && avatar) {
         // ---------- Rocketbox 表情形变：口型 + 眨眼 + 微笑 + 视线 ----------
         // 口型：开合度映射到 ARKit 的 JawOpen，圆唇度叠加 Funnel/Pucker；
         // 后端 viseme 时间轴与本地节拍估算都通过同一组 opening/rounding 采样。
@@ -632,6 +706,9 @@ export const DigitalHumanStage3D: React.FC<DigitalHumanStage3DProps> = ({
       animator?.dispose();
       animator = null;
       clipSet = null;
+      avaturn?.dispose();
+      avaturn = null;
+      retarget = null;
       avatar?.scene.removeFromParent();
       avatar?.dispose();
       avatar = null;

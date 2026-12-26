@@ -31,7 +31,8 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       host: true,
       // 静态模型/贴图体积大且常被编辑器占用；编辑器原子保存的临时目录也会触发 EBUSY。
-      watch: { ignored: ['**/public/models/**', '**/.*.tmpdir/**'] },
+      // 大体积 GLB/贴图（含 avatars）在 Windows 上被浏览器读取时可能触发 EBUSY 导致 Vite 崩溃。
+      watch: { ignored: ['**/public/models/**', '**/public/avatars/**', '**/.*.tmpdir/**'] },
       proxy: {
         '/api': {
           target: backendOrigin,
