@@ -46,11 +46,6 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const fillDemo = (account: string, password: string, target: 'client' | 'admin') => {
-    setTerminal(target);
-    form.setFieldsValue({ account, password, remember30Days: true });
-  };
-
   return (
     <div className="hp-auth-page">
       {contextHolder}
@@ -72,9 +67,8 @@ export const LoginPage: React.FC = () => {
 
           <div className="hp-auth-panel" aria-label="系统概览">
             <div className="hp-auth-panel-row"><span>终端形态</span><b>一体机 / 全屏</b></div>
-            <div className="hp-auth-panel-row"><span>连接目标</span><b>Fay 5.6 + UE5</b></div>
-            <div className="hp-auth-panel-row"><span>数字人区域</span><b>后端占位</b></div>
-            <div className="hp-auth-panel-row"><span>联调模式</span><b>{import.meta.env.VITE_USE_MOCK !== 'false' ? '本地 Mock' : '真实后端'}</b></div>
+            <div className="hp-auth-panel-row"><span>数字人</span><b>实时交互</b></div>
+            <div className="hp-auth-panel-row"><span>支持能力</span><b>对话 · 讲解 · 资源</b></div>
           </div>
         </section>
 
@@ -110,15 +104,6 @@ export const LoginPage: React.FC = () => {
               {loading ? '正在登录…' : terminal === 'client' ? '登录并继续加载' : '登录管理后台'}
             </button>
           </Form>
-
-          <div className="hp-auth-demo">
-            <b>联调演示快捷填充</b>
-            <div className="hp-row" style={{ marginTop: 8 }}>
-              <button type="button" className="hp-btn hp-btn--sm" onClick={() => fillDemo('admin', '123456', 'admin')}>管理员</button>
-              <button type="button" className="hp-btn hp-btn--sm" onClick={() => fillDemo('teacher01', '123456', 'admin')}>用户工作台</button>
-              <button type="button" className="hp-btn hp-btn--sm" onClick={() => fillDemo('teacher01', '123456', 'client')}>3D 客户端</button>
-            </div>
-          </div>
         </section>
       </div>
     </div>

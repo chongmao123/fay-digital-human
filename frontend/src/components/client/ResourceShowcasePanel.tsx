@@ -227,10 +227,10 @@ export const ResourceShowcasePanel: React.FC<ResourceShowcasePanelProps> = ({
             >
               <Typography.Title level={5}>{activeResource.name}</Typography.Title>
               <Typography.Paragraph type="secondary">
-                文档路径：{activeResource.fileUrl}（支持上下滑动查看 PDF 内容，接入真实后端文件流后可用 iframe / pdf.js 渲染）
+                文档内容支持上下滑动查看。
               </Typography.Paragraph>
               <Typography.Paragraph>
-                琥珀AI数字人系统文档资源预览区：系统采用前后端分离+本地+云端的部署模式，客户端支持资源自动更新、本地账号记忆与多模式交互。
+                琥珀AI数字人系统文档预览：系统支持多模式交互、资源自动更新与本地账号记忆。
               </Typography.Paragraph>
             </div>
             {activeResource.digitalHumanExplain && activeResource.explainContent && (
@@ -256,7 +256,7 @@ export const ResourceShowcasePanel: React.FC<ResourceShowcasePanelProps> = ({
               />
             </div>
             <Typography.Text type="secondary" style={{ display: 'block', marginTop: 6 }}>
-              提示：支持鼠标左键拖拽旋转、滚轮缩放查看 3D 模型（当前为 Three.js 交互底座，后续对接 FBX/OBJ Loader）。
+              提示：支持鼠标左键拖拽旋转、滚轮缩放查看 3D 模型。
             </Typography.Text>
             {activeResource.digitalHumanExplain && activeResource.explainContent && (
               <Card size="small" style={{ marginTop: 10 }}>

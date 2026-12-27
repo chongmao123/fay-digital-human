@@ -42,10 +42,10 @@ interface ResourceFormValues {
 }
 
 const META_MAP: Record<ResourceType, { title: string; accept: string; limitTip: string; defaultFmt: string }> = {
-  video: { title: '视频资源（二期）', accept: '.mp4', limitTip: '支持 MP4，不超过 500MB', defaultFmt: 'mp4' },
-  doc: { title: '文档资源（二期）', accept: '.pdf', limitTip: '支持 PDF，不超过 200MB', defaultFmt: 'pdf' },
+  video: { title: '视频资源', accept: '.mp4', limitTip: '支持 MP4，不超过 500MB', defaultFmt: 'mp4' },
+  doc: { title: '文档资源', accept: '.pdf', limitTip: '支持 PDF，不超过 200MB', defaultFmt: 'pdf' },
   model3d: {
-    title: '3D模型资源（二期）',
+    title: '3D模型资源',
     accept: '.fbx,.obj,.glb',
     limitTip: '支持 FBX / OBJ，不超过 500MB',
     defaultFmt: 'fbx',

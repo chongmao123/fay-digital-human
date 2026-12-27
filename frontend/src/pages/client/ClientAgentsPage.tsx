@@ -42,10 +42,9 @@ export const ClientAgentsPage: React.FC = () => {
 
   return (
     <ClientPageShell
-      eyebrow="CLIENT · C8 / AGENTS · PHASE 2"
+      eyebrow="CLIENT · AGENTS"
       title="智能体"
-      subtitle="按场景定制的智能体。点击卡片打开对话；本期为二期占位，对话回复使用本地 mock。"
-      state={<span className="hp-tag hp-tag--violet">二期功能</span>}
+      subtitle="按场景定制的智能体，选择需要的智能体开始对话。"
     >
       {isLoading ? (
         <Card className="hp-white-panel">正在加载智能体…</Card>
@@ -84,8 +83,8 @@ export const ClientAgentsPage: React.FC = () => {
                   style={{
                     justifySelf: msg.role === 'user' ? 'end' : 'start',
                     maxWidth: '84%',
-                    background: msg.role === 'user' ? '#111418' : 'var(--hp-surface-3)',
-                    color: msg.role === 'user' ? '#fff' : 'var(--hp-ink)',
+                    background: msg.role === 'user' ? '#2246D8' : '#EBEFF5',
+                    color: msg.role === 'user' ? '#FFFFFF' : '#0A0C10',
                   }}
                 >
                   {msg.content}

@@ -57,11 +57,12 @@ export const AgentShowcasePanel: React.FC<AgentShowcasePanelProps> = ({ agents, 
               style={{
                 alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
                 maxWidth: '88%',
-                padding: '8px 12px',
-                borderRadius: 10,
-                background: m.role === 'user' ? '#2563eb' : 'rgba(30, 41, 59, 0.9)',
-                color: '#0A0C10',
+                padding: '9px 13px',
+                borderRadius: 12,
+                background: m.role === 'user' ? '#2246D8' : '#EBEFF5',
+                color: m.role === 'user' ? '#FFFFFF' : '#0A0C10',
                 fontSize: 13,
+                lineHeight: 1.55,
               }}
             >
               {m.content}

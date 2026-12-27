@@ -8,7 +8,7 @@ const SECTIONS = [
     items: ['加载页：欢迎使用『琥珀AI数字人』，正在加载中…', '对话 · 聆听：请说出您的问题，我会尽力为您解答'],
   },
   {
-    title: '操作提示（示例值，运行时由后台配置）',
+    title: '操作提示',
     items: [
       '待机：说『你好小珀』唤醒',
       '打招呼：您好，请问有什么可以帮到您。',
@@ -27,9 +27,9 @@ const SECTIONS = [
       '聆听 30s 超时回待机，聊天窗不关闭，只能靠唤醒词再唤醒。',
       '思考 60s 超时后系统强制中断并返回聆听。',
       '待机 3 分钟无唤醒结束会话、清除上下文并保留记录。',
-      '后端会话最长 12 小时；只保留最近 100 条记录；上下文最多 3 轮。',
+      '单次会话最长 12 小时；只保留最近 100 条记录；上下文最多 3 轮。',
       '语音停顿超过 1 秒自动发送；满 1 分钟自动发送；回答 ≤ 200 字。',
-      'TTS 按句号、逗号、顿号分段；云端并发 ≤ 20。',
+      '语音合成按句号、逗号、顿号分段播放。',
     ],
   },
   {
@@ -54,10 +54,9 @@ const SECTIONS = [
 
 export const ClientRulesPage: React.FC = () => (
   <ClientPageShell
-    eyebrow="CLIENT · RULES / REFERENCE"
-    title="方案规则与提示语"
-    subtitle="这里集中回显《技术方案》的规则与提示。真实计时、打断、TTS、唇形由后端和框架状态机负责，本页只做验收对照。"
-    state={<span className="hp-tag hp-tag--blue">静态对照</span>}
+    eyebrow="CLIENT · RULES"
+    title="使用规则与提示语"
+    subtitle="数字人的交互规则、提示语与超时说明。"
   >
     <div className="hp-grid hp-grid--2">
       {SECTIONS.map((section) => (
@@ -71,7 +70,7 @@ export const ClientRulesPage: React.FC = () => (
       ))}
     </div>
     <Card className="hp-white-panel" style={{ marginTop: 14 }}>
-      <Typography.Text>规则来源：《琥珀AI数字人（3D数字人）-技术方案》第四章、表 4、表 5、表 6。</Typography.Text>
+      <Typography.Text>以上规则可能随系统版本调整，请以实际使用为准。</Typography.Text>
     </Card>
   </ClientPageShell>
 );

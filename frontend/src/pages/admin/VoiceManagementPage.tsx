@@ -96,15 +96,7 @@ export const VoiceManagementPage: React.FC = () => {
 
   const startRecording = async () => {
     if (!navigator.mediaDevices?.getUserMedia) {
-      msgApi.warning('当前浏览器不支持麦克风录制，已启用模拟录音');
-      setRecording(true);
-      recordSecRef.current = 0;
-      setRecordSec(0);
-      recordTimerRef.current = window.setInterval(() => {
-        recordSecRef.current += 1;
-        setRecordSec(recordSecRef.current);
-        if (recordSecRef.current >= 60) stopRecording();
-      }, 1000);
+      msgApi.warning('当前浏览器不支持麦克风录制，请更换浏览器或使用上传音频');
       return;
     }
 
@@ -407,7 +399,7 @@ export const VoiceManagementPage: React.FC = () => {
                       accept=".mp3,.wav"
                       maxCount={1}
                       beforeUpload={(file) => {
-                        form.setFieldValue('audioText', `【系统自动识别文本校验】已解析音频 ${file.name} 内容，请核对无误后生成。`);
+                        form.setFieldValue('audioText', `已选择音频 ${file.name}，请核对文本内容后生成。`);
                         return false;
                       }}
                     >

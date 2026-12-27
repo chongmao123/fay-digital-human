@@ -50,7 +50,7 @@ export const ClientSettingsPage: React.FC = () => {
 
   return (
     <ClientPageShell
-      eyebrow="CLIENT · C9 / SETTINGS"
+      eyebrow="CLIENT · SETTINGS"
       title="设置"
       subtitle="切换数字人、字幕与日期开关，分别调节数字人音量和媒体音量，或退出客户端。"
       state={<span className="hp-tag hp-tag--ok">设置会保存在本地浏览器</span>}

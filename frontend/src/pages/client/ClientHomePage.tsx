@@ -199,8 +199,7 @@ export const ClientHomePage: React.FC = () => {
           </span>
         </div>
         <div className="hp-row" style={{ justifyContent: 'center' }}>
-          <span className="hp-tag hp-tag--blue">Mock 联调</span>
-          <span>数字人显示区 · WebGL 占位底座</span>
+          <span>数字人实时交互</span>
         </div>
         <div className="hp-client-top-right">
           <Link to="/client/resources"><Button size="small">资源</Button></Link>

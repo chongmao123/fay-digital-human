@@ -31,13 +31,13 @@ export const ClientResourcesPage: React.FC = () => {
 
   return (
     <ClientPageShell
-      eyebrow="CLIENT · C6 / RESOURCES"
+      eyebrow="CLIENT · RESOURCES"
       title="资源展示"
       subtitle="按视频、文档、3D 三类浏览资源。进入本模块后数字人对话强制结束；点击资源进入查看页。"
-      state={<span className="hp-tag">演示数据 {items.length} 条</span>}
+      state={<span className="hp-tag">共 {items.length} 条资源</span>}
     >
       <div className="hp-note hp-note--amber" style={{ marginBottom: 14 }}>
-        资源查看页支持「请说【关闭】返回上一级」。3D 资源属于二期范围，这里先保留入口与占位。
+        资源查看页支持「请说【关闭】返回上一级」。
       </div>
 
       <div className="hp-row" style={{ marginBottom: 14 }}>

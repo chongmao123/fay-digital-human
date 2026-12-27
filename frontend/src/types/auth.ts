@@ -25,10 +25,10 @@ export const MODULE_PERMISSION_OPTIONS: PermissionOption[] = [
   { key: 'voice', label: '声音管理', group: '数字人配置' },
   { key: 'knowledge_doc', label: '文档知识库', group: '知识库管理' },
   { key: 'knowledge_qa', label: '问答知识库', group: '知识库管理' },
-  { key: 'resource_video', label: '视频资源', group: '资源管理（二期）' },
-  { key: 'resource_doc', label: '文档资源', group: '资源管理（二期）' },
-  { key: 'resource_3d', label: '3D模型资源', group: '资源管理（二期）' },
-  { key: 'agent', label: '智能体管理', group: '智能体管理（二期）' },
+  { key: 'resource_video', label: '视频资源', group: '资源管理' },
+  { key: 'resource_doc', label: '文档资源', group: '资源管理' },
+  { key: 'resource_3d', label: '3D模型资源', group: '资源管理' },
+  { key: 'agent', label: '智能体管理', group: '智能体管理' },
 ];
 
 export interface UserAccount {

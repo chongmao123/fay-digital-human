@@ -177,9 +177,9 @@ export const DigitalHumanFormPage: React.FC = () => {
       <div className="hp-client-wrap">
         <div className="hp-page-head">
           <div>
-            <div className="hp-eyebrow">ADMIN · A4 / DIGITAL HUMAN FORM</div>
+            <div className="hp-eyebrow">ADMIN · DIGITAL HUMAN</div>
             <h1 className="hp-page-title" style={{ marginTop: 6 }}>{id ? '编辑数字人' : '添加数字人'}</h1>
-            <p className="hp-page-sub">按基本、外观、声音、知识、话术与讲解五组配置。字段规格来自技术方案 5.3。</p>
+            <p className="hp-page-sub">按基本、外观、声音、知识、话术与讲解五组配置数字人信息。</p>
           </div>
           <Space wrap>
             <Link to="/admin/digital-humans"><Button>取消</Button></Link>
@@ -243,7 +243,7 @@ export const DigitalHumanFormPage: React.FC = () => {
             </Card>
 
             <Card className="hp-white-panel" id="knowledge" title="知识">
-              <Typography.Paragraph>可同时接入文档知识库与问答知识库。</Typography.Paragraph>
+              <Typography.Paragraph>可同时关联文档知识库与问答知识库。</Typography.Paragraph>
               <Checkbox.Group
                 value={form.knowledgeBaseIds}
                 onChange={(values) => set('knowledgeBaseIds', values as string[])}

@@ -236,7 +236,7 @@ export const DashboardPage: React.FC = () => {
 
         {isAdmin && (
           <Col xs={24} lg={9}>
-            <Card title="资源类型分布（二期）">
+            <Card title="资源类型分布">
               <EChartBox option={pieOption} height={280} />
             </Card>
           </Col>

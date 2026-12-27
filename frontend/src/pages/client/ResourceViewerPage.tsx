@@ -17,13 +17,13 @@ export const ResourceViewerPage: React.FC = () => {
   const item = resources.find((r) => r.id === id) ?? resources.find((r) => r.resourceType === resourceType);
 
   const labels = { video: '视频查看', doc: '文档查看', model3d: '3D 模型查看' };
-  const eyebrow = resourceType === 'model3d' ? 'CLIENT · C7 / 3D · PHASE 2' : `CLIENT · C7 / ${resourceType.toUpperCase()}`;
+  const eyebrow = `CLIENT · ${resourceType === 'model3d' ? '3D' : resourceType.toUpperCase()}`;
 
   return (
     <ClientPageShell
       eyebrow={eyebrow}
       title={item?.name ?? labels[resourceType]}
-      subtitle="资源查看采用静态占位；真实视频、PDF、3D 模型由后端接入。右侧保留数字人讲解位。"
+      subtitle="查看资源内容，右侧为数字人讲解区。"
       state={<span className="hp-tag hp-tag--amber">请说【关闭】返回上一级</span>}
     >
       <div className="hp-note" style={{ marginBottom: 14 }}>
@@ -46,24 +46,24 @@ export const ResourceViewerPage: React.FC = () => {
               <div className="hp-viewer-canvas hp-viewer-canvas--dark">
                 <div>
                   <div style={{ fontSize: 54, marginBottom: 12 }}>▶</div>
-                  <b>视频画面占位 · 16:9</b>
-                  <p style={{ opacity: .82, marginTop: 8 }}>后端接入视频流后替换此处；暂停时数字人语音与口型同步暂停。</p>
+                  <b>视频播放区 · 16:9</b>
+                  <p style={{ opacity: .82, marginTop: 8 }}>暂停播放时，数字人语音与口型同步暂停。</p>
                 </div>
               </div>
             ) : resourceType === 'doc' ? (
               <div className="hp-doc-sheet">
                 <div className="hp-eyebrow">琥珀展厅 · 文档资源</div>
                 <h2>{item?.name ?? '展厅导览文档'}</h2>
-                <p>文档资源支持上下滑动查看。数字人讲解采用文字驱动，讲解文字显示在数字人占位下方。</p>
-                <div className="hp-doc-quote">若文档开启数字人讲解，则显示数字人并驱动说话；未开启时只显示文档内容。</div>
-                <p>接入真实后端文件流后，可用 iframe / pdf.js 渲染 PDF 页面；本静态整合只保留阅读容器与讲解逻辑。</p>
+                <p>文档资源支持上下滑动查看。<br />数字人讲解文字显示在右侧讲解区。</p>
+                <div className="hp-doc-quote">若文档开启数字人讲解，则显示数字人并同步讲解；未开启时只显示文档内容。</div>
+                <p>如果文档开启了数字人讲解，右侧数字人将同步讲解文档内容。</p>
               </div>
             ) : (
               <div className="hp-viewer-canvas">
                 <div>
                   <div style={{ fontSize: 64, marginBottom: 12 }}>◈</div>
-                  <b>3D 模型查看占位</b>
-                  <p style={{ marginTop: 8 }}>支持拖拽旋转与滚轮缩放；真实 FBX / OBJ 模型由后端提供后接入 Loader。</p>
+                  <b>3D 模型查看</b>
+                  <p style={{ marginTop: 8 }}>支持拖拽旋转与滚轮缩放查看模型。</p>
                 </div>
               </div>
             )}

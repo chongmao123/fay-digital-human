@@ -244,7 +244,7 @@ export const UserManagementPage: React.FC = () => {
               <Input placeholder="如：101010100" />
             </Form.Item>
             <Form.Item name="weatherApiKey" label="天气 API-KEY（服务端加密存储）" style={{ flex: 1 }}>
-              <Input.Password placeholder="仅提交给后端保存，不入前端构建" />
+              <Input.Password placeholder="请输入天气服务 API Key" />
             </Form.Item>
           </Space>
         </Form>

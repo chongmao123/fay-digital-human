@@ -99,13 +99,13 @@ export const AdminLayout: React.FC = () => {
       resChildren.push({ key: '/admin/resources/doc', label: '文档资源' });
     }
     if (hasPermission('resource_3d')) {
-      resChildren.push({ key: '/admin/resources/model3d', label: '3D模型资源（二期）' });
+      resChildren.push({ key: '/admin/resources/model3d', label: '3D模型资源' });
     }
     if (resChildren.length > 0) {
       items.push({
         key: 'res-group',
         icon: <AppstoreOutlined />,
-        label: '资源管理（二期）',
+        label: '资源管理',
         children: resChildren,
       });
     }
@@ -114,7 +114,7 @@ export const AdminLayout: React.FC = () => {
       items.push({
         key: '/admin/agents',
         icon: <RobotOutlined />,
-        label: '智能体管理（二期）',
+        label: '智能体管理',
       });
     }
 

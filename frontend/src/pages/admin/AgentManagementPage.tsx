@@ -184,7 +184,7 @@ export const AgentManagementPage: React.FC = () => {
       {contextHolder}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Typography.Title level={4} style={{ margin: 0 }}>
-          智能体管理（二期）
+          智能体管理
         </Typography.Title>
         {canAddInCurrentTab && (
           <Button
