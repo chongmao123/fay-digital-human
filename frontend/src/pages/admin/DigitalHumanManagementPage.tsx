@@ -463,7 +463,7 @@ export const DigitalHumanManagementPage: React.FC = () => {
             </Button>
           </Space>
 
-          <Form.Item name="knowledgeBaseIds" label="接入知识库（可多选，已禁用知识库自动过滤）">
+          <Form.Item name="knowledgeBaseIds" label="关联知识库（可多选）">
             <Select
               mode="multiple"
               options={allEnabledKbs.map((k) => ({
