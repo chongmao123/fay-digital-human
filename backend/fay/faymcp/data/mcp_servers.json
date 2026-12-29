@@ -92,5 +92,33 @@
         "cwd": "",
         "env": {},
         "autostart": true
+    },
+    {
+        "id": 7,
+        "name": "教师数据库",
+        "ip": "http://127.0.0.1:8000/mcp/sse",
+        "connection_time": "",
+        "key": "",
+        "transport": "sse",
+        "command": "",
+        "args": [],
+        "cwd": "",
+        "env": {},
+        "autostart": true
+    },
+    {
+        "id": 8,
+        "name": "EduGraph教育知识图谱",
+        "ip": "",
+        "connection_time": "",
+        "key": "",
+        "transport": "stdio",
+        "command": "node",
+        "args": [
+            "scripts/mcp.mjs"
+        ],
+        "cwd": "../knowledge/EduGraph",
+        "env": {},
+        "autostart": true
     }
 ]

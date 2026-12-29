@@ -5,6 +5,8 @@
 - `backend/fay/`：Fay 数字人框架（Flask 实现，当前实际使用）
 - `backend/app/`、`main.py` 等：本项目自建的教师数据库服务（FastAPI），给前端管理端和数字人提供接口
 
+外部教育知识库（EduGraph 教育知识图谱、教材/课标/知识点）的接入见 [KNOWLEDGE.md](./KNOWLEDGE.md)。
+
 本项目自建的教师数据库服务同时暴露两类接口：
 
 | 接口 | 用途 | 地址 |
