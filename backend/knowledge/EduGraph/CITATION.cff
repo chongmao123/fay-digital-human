@@ -1,0 +1,44 @@
+cff-version: 1.2.0
+title: "EduGraph: Open Educational Knowledge Graph, Explorer, and Student Agent Benchmark"
+message: "If you use EduGraph data, code, or the Student Agent benchmark in research or engineering, please cite this release."
+type: dataset
+version: "0.34.0"
+date-released: "2026-12-09"
+repository-code: "https://github.com/OpenRaiser/EduGraph"
+url: "https://openraiser.github.io/EduGraph/"
+license:
+  - Apache-2.0
+  - CC-BY-SA-4.0
+authors:
+  - name: "OpenRaiser EduGraph Contributors"
+keywords:
+  - educational knowledge graph
+  - curriculum standards
+  - prerequisite graph
+  - textbook alignment
+  - student agent benchmark
+  - AI for education
+identifiers:
+  - type: url
+    value: "https://openraiser.github.io/EduGraph/downloads/edugraph-v0.34.0.tar.gz"
+    description: "Immutable v0.34.0 public release archive (SHA-256: 8775f24aced94602d8295a4a7993add0ee2cf43f51336963dc712248dd555fbd)"
+preferred-citation:
+  type: article
+  title: "EduGraph: A Data Infrastructure Connecting Curriculum Knowledge and Learner Evidence for Teaching Agents"
+  authors:
+    - family-names: Jin
+      given-names: Hexuan
+    - family-names: Xu
+      given-names: Xinglong
+    - family-names: Zhu
+      given-names: Yuxia
+    - family-names: Jia
+      given-names: Caijun
+    - family-names: Yu
+      given-names: Bihui
+    - family-names: Qin
+      given-names: Asher
+    - family-names: Tan
+      given-names: Cheng
+  journal: "arXiv preprint arXiv:2611.37200"
+  year: 2026

@@ -9,15 +9,17 @@
 - 内容（来自 README）：面向中国小初高大课程体系，18 学科 · 9,242 知识点 · 6,674 条先修关系 · 5,631 条课标/大纲 · 20,215 条讲解 · 11,099 道例题 · 2,067 册多版本教材目录
 - 姊妹项目：<https://github.com/OpenRaiser/HigherEduGraph>（本硕博，10 学科，3,673 个概念，Apache-2.0 / CC BY-SA 4.0）
 
-## 本地位置（不提交，已在 .gitignore）
+## 位置（已随仓库提交）
 
-`backend/knowledge/EduGraph/`（约 45 MB，零 npm 依赖，要求 Node >= 20.11）
+`backend/knowledge/EduGraph/`：上游 EduGraph v0.34.0 的完整源码与数据（约 59 MB，零 npm 依赖，要求 Node >= 20.11），逐文件收纳并保留其 `LICENSE` / `LICENSE-DATA` / `CITATION.cff`。
 
-重新获取（在 `backend/` 目录下执行；该目录已在 `.gitignore` 中排除，克隆后需手动下载）：
+如需更新，可重新从上游获取：
 
 ```bash
 git clone --depth 1 https://github.com/OpenRaiser/EduGraph.git knowledge/EduGraph
 ```
+
+> 数据许可为 CC BY-SA 4.0：二次分发请保留 `LICENSE-DATA` 与来源署名。
 
 ## 接入 Fay（MCP）
 
